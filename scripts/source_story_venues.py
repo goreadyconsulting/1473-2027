@@ -37,17 +37,18 @@ def get_image(name: str) -> Image.Image:
     quoted = urllib.parse.quote(canonical, safe="().,_'-")
     base = f"https://upload.wikimedia.org/wikipedia/commons/{digest[0]}/{digest[:2]}/{quoted}"
     urls = [
-        f"https://upload.wikimedia.org/wikipedia/commons/thumb/{digest[0]}/{digest[:2]}/{quoted}/960px-{quoted}",
+        f"https://upload.wikimedia.org/wikipedia/commons/thumb/{digest[0]}/{digest[:2]}/{quoted}/800px-{quoted}",
+        f"https://images.weserv.nl/?url=upload.wikimedia.org/wikipedia/commons/{digest[0]}/{digest[:2]}/{quoted}&w=960",
         base,
         "https://commons.wikimedia.org/wiki/Special:Redirect/file/" + quoted + "?width=1280",
     ]
     issues = []
     for attempt, url in enumerate(urls):
-        time.sleep(2.0 + attempt * 2.0)
+        time.sleep(1.5 + attempt * 1.5)
         try:
             response = requests.get(url, headers=HEADERS, timeout=50, allow_redirects=True)
             if response.status_code == 429:
-                time.sleep(12 + attempt * 12)
+                time.sleep(8 + attempt * 8)
                 response = requests.get(url, headers=HEADERS, timeout=50, allow_redirects=True)
             response.raise_for_status()
             if "image/" not in response.headers.get("content-type", ""):
