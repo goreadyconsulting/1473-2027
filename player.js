@@ -9,9 +9,9 @@
   let audio=null,wakeLock=null,frameRequest=0,lastFrame=0,portalDrawWidth=0,portalDrawHeight=0;
   const canvas=$("portalCanvas"),ctx=canvas.getContext("2d",{alpha:false});
   const deviceCap=()=>Math.min(window.devicePixelRatio||1,1.25);
-  function localImage(src){return typeof src==="string"&&/^\.\/assets\/(?:photography|cinematics|objects|reels|realms|world)\/[a-z0-9_\/.-]+\.(?:svg|webp)$/i.test(src)?src:"";}
+  function localImage(src){return typeof src==="string"&&/^\.\/assets\/(?:story-venues|photography|cinematics|objects|reels|realms|world)\/[a-z0-9_\/.-]+\.(?:svg|webp)$/i.test(src)?src:"";}
   // Real photographed artifacts replace original icon-like illustration cards.
-  const photoRelics=new Set(["smartphone","toilet","history","medical","worldmap","firearm","led","condoms","filter"]);
+  const photoRelics=new Set(["smartphone","toilet","history","medical","worldmap","firearm","led","condoms","filter","seeds"]);
   function relicImage(item){
     if(!item)return "";
     if(photoRelics.has(item.id))return "./assets/objects-photography/"+item.id+".webp";
