@@ -278,7 +278,8 @@
   $("portalStage").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();enter();}});
   $("walkStage").addEventListener("pointerdown",walk);
   $("walkStage").addEventListener("keydown",e=>{if(e.key==="ArrowUp"||e.key===" "||e.key==="Enter"){e.preventDefault();walk();}});
-  $("reelStage").addEventListener("pointerdown",()=>{if(scene==="reel"){cancelReel();stage("place");}});
+  // Skip the reel on any screen touch, even when full-screen film layers cover the stage.
+  window.addEventListener("pointerdown",()=>{if(scene==="reel"){cancelReel();stage("place");}},true);
   $("backToStone").addEventListener("click",e=>{e.stopPropagation();chord([196,294],.025,.7);stage("slab");});
   $("relicStage").addEventListener("pointerdown",closeRelic);
   window.addEventListener("resize",resizeCanvas);
