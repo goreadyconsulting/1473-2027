@@ -22,6 +22,9 @@ On devices without a usable WebGL context the earlier 2D view remains as a fallb
 
 ## Saulė's ten relics — updated 6 December 2026
 
+**Deployment:** the updated story settings and relic text are staged in `supabase/larp_portal/saule_ten_relics_2026_12.sql`, and the 21 matching local photo stills are staged in `supabase/larp_portal/saule_story_venue_photos.sql`. Apply both only after the GitHub Pages assets deploy; the existing seven-hour session clock is not reset.
+
+
 The portal's original fantasy-world placeholder destinations have been replaced with the seven specified 2027 locations. **The magical iPad remains completely wordless**; the full name, description and downside of each object are retained in `portal-content.json` and revealed on demand **only in the private phone organiser console**.
 
 | Destination shown only to organiser | Relic |
