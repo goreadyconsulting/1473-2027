@@ -52,20 +52,6 @@ The new background reels use real photographs of a phone-absorbed group, an actu
 
 All illustrations, animations and layout files are shipped with the website. The initial entry is an animated Canvas reconstruction of the supplied colour palette and motion, **not an enlarged copy** of the 220×220 reference video.
 
-## Realistic cinematic artwork (November 2026 upgrade)
-
-The primary player scenes now use **seven original, generated, photo-real WebP assets** (1439 × 810 pixels), bundled locally rather than loaded from temporary remote URLs:
-
-- `assets/cinematics/portal-gate.webp`: weathered stone arch and a luminous blue-violet portal. The original animated Canvas adds restrained motion within the ring, so the iPad's otherwise text-free idle screen still moves continuously.
-- `assets/cinematics/void-walk.webp`: a first-person cosmic stone walkway. Touching the screen advances a photo-based perspective push with camera shake and quiet footsteps.
-- `assets/cinematics/runestone.webp`: a physically textured seven-rune slab. Seven invisible, accessible touch targets align with the carved glowing sockets.
-- `assets/cinematics/grocery-1.webp`, `grocery-2.webp`, `grocery-3.webp`: three realistically rendered supermarket shots for the Forgotten Grocery's cinematic reel and location background.
-- `assets/cinematics/portal-grocery.webp`: additional transition art for possible future realm transitions.
-
-The images are a cohesive, *original* Norse-myth-inspired visual set; no licensed *God of War* imagery or third-party copyrighted screenshots are used. Other six realm panoramas and the nine relic portraits are still the original stylized illustrations until individually replaced; the site must not be described as fully photo-real end-to-end.
-
-All seven WebP images are included in the offline service-worker precache. For an iPad that previously loaded the site, refresh online once to install cache `larp-crossing-v8-realistic`.
-
 ## Keeper phone
 
 Use the separate `/admin/` URL and the confidential, high-entropy keeper code delivered during setup.
@@ -84,7 +70,7 @@ The keeper code is verified only on the Supabase server against its salted hash.
 ## Game rules
 
 - **Seven hours (25,200 seconds).**
-- **Nine starting relics** — the first nine entries in Saulė's detailed item list, excluding the later-added agricultural seed collection.
+- **Ten starting relics**, including The Seeds of Plenty.
 - At the completion of each of the **seven** elapsed hours, the server chooses one currently surviving item randomly and removes it.
 - At **one secretly randomized hour from 1 to 7**, a **second distinct surviving item** is also removed.
 - Seven regular losses + one extra loss = eight, leaving **two surviving relics** after seven hours if no keeper overrides occur. The organiser can eliminate one more manually for a final winner.
@@ -96,19 +82,19 @@ The keeper code is verified only on the Supabase server against its salted hash.
 
 ## Locations
 
-Seven adjustable backend records, now paired with real photographic location reels and assigned relics:
+The seven rune sockets point to the following modern-world scenes. The full list is stored in `portal-content.json`:
 
-| Location | Active starter relic(s) |
+| Location | Relics initially found there |
 | --- | --- |
-| Emberfall Keep | History book, modern firearm |
-| The Forgotten Grocery | Giant toilet paper pack |
-| Verdant Hollow | Modern world map |
-| Stormglass Spire | Portable LED lights |
-| Bleakwater Crossing | Water purifier |
-| The Quiet Sanctum | Medical kit, contraceptive supplies |
-| Echoes of Iron | Smartphone |
+| Cringe 2027 Teenagers | The Talking Glass; The Lover's Protection (provisional) |
+| LIDL Store | The Great Softness; The Seeds of Plenty (provisional) |
+| UK Charity Shop | The Book of All Ages |
+| Hospital Room — Dr House | The Healer's Chest; The Purifier's Vessel (provisional) |
+| Airport | The Map of the Whole World |
+| Black Friday Shopping | The Thunderstick |
+| Heavy Traffic in the Dark | The Everlasting Light |
 
-The grocery-store example contains **three distinct indoor/store-front images**. Other destinations also have three original illustrated scenes. These names and illustrations are present story placeholders; replace them with Saulė's actual seven venues when available.
+The hospital setting uses a credited generic hospital-room photograph rather than television footage. Each location reel uses three graded views from the same real photograph, and the iPad still displays no descriptive text.
 
 ## Backend isolation & security
 
