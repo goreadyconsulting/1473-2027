@@ -38,13 +38,21 @@ test("all seven locations have three bundled reel illustrations each",()=>{
   }
   assert.match(read("assets/reels/glasswind-2.svg"),/rect|ellipse/);
 });
-test("nine approved relics have their bundled artwork but the later seeds sample is excluded",()=>{
-  const ids=["smartphone","toilet","history","medical","worldmap","firearm","led","condoms","filter"];
-  for(const id of ids){
-    assert.ok(fs.existsSync(path.join(root,"assets/objects/"+id+".svg")));
-    assert.match(sql,new RegExp("\\('"+id+"',"));
+test("Saulė's final ten relics, full descriptions and three provisional placements are recorded",()=>{
+  const content=JSON.parse(read("portal-content.json"));
+  const ids=["smartphone","toilet","history","medical","worldmap","firearm","led","condoms","filter","seeds"];
+  assert.deepEqual(content.relics.map(r=>r.id),ids);
+  assert.equal(content.places.length,7);
+  assert.equal(content.relics.filter(r=>r.placement==="specified").length,7);
+  assert.equal(content.relics.filter(r=>r.placement.startsWith("provisional")).length,3);
+  assert.equal(content.relics[0].name,"The Talking Glass (Smartphone)");
+  assert.equal(content.relics[9].name,"The Seeds of Plenty (Modern Agricultural Seeds)");
+  for(const r of content.relics){
+    assert.ok(r.description.length>100);
+    assert.ok(r.downside.length>20);
+    assert.ok(content.places.some(p=>p.id===r.place_id));
   }
-  assert.doesNotMatch(sql,/\('seeds','/);
+  assert.ok(read("supabase/larp_portal/saule_ten_relics_2026_12.sql").includes("The Lover"));
   assert.match(sql,/seven.hour|25200/i);
 });
 test("server owns the seven-hour clock, one randomized double-hour and unique victims",()=>{
@@ -81,7 +89,7 @@ test("both browsers rely on a single Edge Function URL",()=>{
 });
 test("offline cache contains both new screens and room for every existing image",()=>{
   for(const f of ["./player.js","./player.css","./admin/index.html","./admin/admin.js","./admin/admin.css"])assert.ok(worker.includes(f),f);
-  assert.match(worker,/larp-crossing-v9-grounded-3d/);
+  assert.match(worker,/larp-crossing-v10-saule-ten/);
   assert.match(player,/larp_last_online_snapshot/);
 });
 test("new javascript modules parse successfully",()=>{
@@ -158,8 +166,8 @@ test("the seven locations use twenty-one actual photographs, never unrelated AI 
   assert.ok(read("world3d.js").includes("stone-height.webp"));
 });
 
-test("all nine surviving relics use real photo portraits instead of stylized SVG cards",()=>{
-  const ids=["smartphone","toilet","history","medical","worldmap","firearm","led","condoms","filter"];
+test("all ten relics use real photo portraits instead of stylized SVG cards",()=>{
+  const ids=["smartphone","toilet","history","medical","worldmap","firearm","led","condoms","filter","seeds"];
   for(const id of ids){
     const file="assets/objects-photography/"+id+".webp";
     assert.ok(fs.existsSync(path.join(root,file)),file);
@@ -170,4 +178,22 @@ test("all nine surviving relics use real photo portraits instead of stylized SVG
   assert.ok(player.includes("objects-photography"));
   assert.ok(admin.includes("objects-photography"));
   assert.ok(read("PHOTOGRAPHY_CREDITS.md").includes("Authentic relic photography"));
+});
+
+test("seven destination reels correspond to the specific locations Saulė supplied",()=>{
+  const content=JSON.parse(read("portal-content.json"));
+  const locations=["Cringe 2027 Teenagers","LIDL Store","UK Charity Shop",
+    "Hospital Room — Dr House","Airport","Black Friday Shopping","Heavy Traffic in the Dark"];
+  assert.deepEqual(content.places.map(p=>p.name).sort(),locations.sort());
+  const items=JSON.parse(read("assets/story-venues/sources.json"));
+  assert.equal(Object.keys(items).length,7);
+  for(const place of content.places){
+    assert.equal(items[place.id].frames.length,3);
+    for(let i=1;i<=3;i++){
+      const p="assets/story-venues/"+place.id+"-"+i+".webp";
+      assert.ok(fs.existsSync(path.join(root,p)),p);
+      assert.ok(fs.statSync(path.join(root,p)).size>20000,p);
+      assert.ok(worker.includes("./"+p),"iPad must precache "+p);
+    }
+  }
 });
