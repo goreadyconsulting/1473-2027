@@ -59,7 +59,9 @@
     }
     const alive=data.relics.filter(r=>r.active).length;
     $("relicCounter").textContent=alive+" / "+data.relics.length+" SURVIVING";
-    const list=$("relicList");list.replaceChildren();
+    const list=$("relicList");
+    const expanded=new Set([...list.querySelectorAll("details.relic-details[open]")].map(d=>d.dataset.relicId));
+    list.replaceChildren();
     data.relics.forEach(item=>{
       const row=document.createElement("div");row.className="relic-row"+(item.active?"":" eliminated");
       const img=document.createElement("img");img.src="../assets/objects-photography/"+item.id+".webp";img.alt="";
@@ -71,6 +73,8 @@
       if(item.power||item.catch){
         const details=document.createElement("details");
         details.className="relic-details";
+        details.dataset.relicId=item.id;
+        details.open=expanded.has(item.id);
         const summary=document.createElement("summary");
         summary.textContent="LORE & DOWNSIDE";
         details.append(summary);
