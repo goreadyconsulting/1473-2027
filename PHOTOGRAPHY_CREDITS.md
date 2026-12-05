@@ -20,7 +20,7 @@ Changes made: cropping, resizing, mild desaturation, brightness and contrast adj
 
 ## Authentic relic photography
 
-The nine pictured objects in the iPad player and phone keeper console are real photographs, not vector illustrations or generative mockups. They have been cropped and gently tone-graded for display. Follow each Wikimedia Commons source page for original photographer, license version, and source attribution (these remain applicable to the edited frame).
+The ten pictured objects in the iPad player and phone keeper console are real photographs, not vector illustrations or generative mockups. They have been cropped and gently tone-graded for display. Follow each Wikimedia Commons source page for original photographer, license version, and source attribution (these remain applicable to the edited frame).
 
 | Relic | Original Wikimedia Commons photograph |
 | --- | --- |
@@ -32,6 +32,7 @@ The nine pictured objects in the iPad player and phone keeper console are real p
 | Modern firearm | [S&W M&P 2.0 Handgun - 9mm Pistol.jpg](https://commons.wikimedia.org/wiki/File:S%26W_M%26P_2.0_Handgun_-_9mm_Pistol.jpg) |
 | LED lighting | [Led-flashlight.jpg](https://commons.wikimedia.org/wiki/File:Led-flashlight.jpg) |
 | Contraceptive supplies | [Overview condoms of different brands.jpg](https://commons.wikimedia.org/wiki/File:Overview_condoms_of_different_brands.jpg) |
+| Modern agricultural seeds | [Vegetable Seed Packets.jpg](https://commons.wikimedia.org/wiki/File:Vegetable_Seed_Packets.jpg) — photograph by ParentingPatch (see original file for licence) |
 | Portable water purifier | [Water purification unit.JPG](https://commons.wikimedia.org/wiki/File:Water_purification_unit.JPG) |
 
 The images are used to illustrate the *kind* of real object carried into the fiction, not to claim a particular model or manufacturer is a perfect recreation of Saulė's chosen item. File-specific credit details and terms remain on the linked Wikimedia source pages.

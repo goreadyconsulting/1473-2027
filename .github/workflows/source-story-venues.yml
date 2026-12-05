@@ -1,0 +1,45 @@
+name: Build Saulė LARP story location photography
+on:
+  push:
+    branches: [feat/saule-ten-relics-real-world-locations]
+    paths:
+      - 'scripts/source_story_venues.py'
+      - '.github/workflows/source-story-venues.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow==11.1.0 requests==2.32.3
+      - name: Source seven real-world places and create 21 cohesive iPad reel shots
+        run: python scripts/source_story_venues.py
+      - name: Verify photos
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=list(Path('assets/story-venues').glob('*.webp'))
+          assert len(p)==21, len(p)
+          assert all(f.stat().st_size>20000 for f in p)
+          print('21 photographic location frames verified')
+          PY
+      - name: Publish non-AI location photo assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/story-venues/
+          if ! git diff --cached --quiet; then
+            git commit -m "assets: add 21 real photos of Saulė's chosen locations"
+            for attempt in 1 2 3 4 5 6; do
+              git pull --rebase origin feat/saule-ten-relics-real-world-locations
+              if git push origin HEAD:feat/saule-ten-relics-real-world-locations; then exit 0; fi
+              sleep 2
+            done
+            exit 1
+          fi

@@ -58,8 +58,10 @@
       marks.appendChild(div);
     }
     const alive=data.relics.filter(r=>r.active).length;
-    $("relicCounter").textContent=alive+" / 9 SURVIVING";
-    const list=$("relicList");list.replaceChildren();
+    $("relicCounter").textContent=alive+" / "+data.relics.length+" SURVIVING";
+    const list=$("relicList");
+    const expanded=new Set([...list.querySelectorAll("details.relic-details[open]")].map(d=>d.dataset.relicId));
+    list.replaceChildren();
     data.relics.forEach(item=>{
       const row=document.createElement("div");row.className="relic-row"+(item.active?"":" eliminated");
       const img=document.createElement("img");img.src="../assets/objects-photography/"+item.id+".webp";img.alt="";
@@ -67,6 +69,27 @@
       const strong=document.createElement("strong");strong.textContent=item.name;
       const small=document.createElement("small");small.textContent=item.active?"IN THE CROSSING":"ELIMINATED";
       info.append(strong,small);
+      // Private keeper-only story reference. Never displayed on the magical iPad.
+      if(item.power||item.catch){
+        const details=document.createElement("details");
+        details.className="relic-details";
+        details.dataset.relicId=item.id;
+        details.open=expanded.has(item.id);
+        const summary=document.createElement("summary");
+        summary.textContent="LORE & DOWNSIDE";
+        details.append(summary);
+        if(item.power){
+          const lore=document.createElement("p");lore.textContent=item.power;
+          details.append(lore);
+        }
+        if(item.catch){
+          const downside=document.createElement("p");
+          const lead=document.createElement("strong");lead.textContent="Downside: ";
+          downside.append(lead,document.createTextNode(item.catch));
+          details.append(downside);
+        }
+        info.append(details);
+      }
       const button=document.createElement("button");button.type="button";
       button.className="mini-btn"+(item.active?"":" restore");
       button.textContent=item.active?"ELIMINATE":"RESTORE";button.disabled=working||(item.active&&alive<=1);

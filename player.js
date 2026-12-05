@@ -9,9 +9,9 @@
   let audio=null,wakeLock=null,frameRequest=0,lastFrame=0,portalDrawWidth=0,portalDrawHeight=0;
   const canvas=$("portalCanvas"),ctx=canvas.getContext("2d",{alpha:false});
   const deviceCap=()=>Math.min(window.devicePixelRatio||1,1.25);
-  function localImage(src){return typeof src==="string"&&/^\.\/assets\/(?:photography|cinematics|objects|reels|realms|world)\/[a-z0-9_\/.-]+\.(?:svg|webp)$/i.test(src)?src:"";}
+  function localImage(src){return typeof src==="string"&&/^\.\/assets\/(?:story-venues|photography|cinematics|objects|reels|realms|world)\/[a-z0-9_\/.-]+\.(?:svg|webp)$/i.test(src)?src:"";}
   // Real photographed artifacts replace original icon-like illustration cards.
-  const photoRelics=new Set(["smartphone","toilet","history","medical","worldmap","firearm","led","condoms","filter"]);
+  const photoRelics=new Set(["smartphone","toilet","history","medical","worldmap","firearm","led","condoms","filter","seeds"]);
   function relicImage(item){
     if(!item)return "";
     if(photoRelics.has(item.id))return "./assets/objects-photography/"+item.id+".webp";
@@ -278,7 +278,17 @@
   $("portalStage").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();enter();}});
   $("walkStage").addEventListener("pointerdown",walk);
   $("walkStage").addEventListener("keydown",e=>{if(e.key==="ArrowUp"||e.key===" "||e.key==="Enter"){e.preventDefault();walk();}});
-  $("reelStage").addEventListener("pointerdown",()=>{if(scene==="reel"){cancelReel();stage("place");}});
+  // Skip the reel on any screen touch, even when full-screen film layers cover the stage.
+  window.addEventListener("pointerdown",event=>{
+    if(scene!=="reel")return;
+    // Consume the same physical tap before the photo scene is replaced.
+    // Without this, iPad synthesizes a click on the relic underneath and
+    // immediately opens its close-up instead of showing the location.
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    cancelReel();
+    setTimeout(()=>{if(scene==="reel")stage("place");},160);
+  },{capture:true,passive:false});
   $("backToStone").addEventListener("click",e=>{e.stopPropagation();chord([196,294],.025,.7);stage("slab");});
   $("relicStage").addEventListener("pointerdown",closeRelic);
   window.addEventListener("resize",resizeCanvas);
