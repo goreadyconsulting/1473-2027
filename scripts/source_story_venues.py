@@ -20,7 +20,7 @@ from PIL import Image, ImageEnhance, ImageOps
 OUTPUT = pathlib.Path("assets/story-venues")
 OUTPUT.mkdir(parents=True, exist_ok=True)
 SOURCES = [
-    ("emberfall", "Ummm shall i shan't i ???.jpg"),
+    ("emberfall", "Oxfambookshop.JPG"),
     ("glasswind", "LidlNottingham.jpg"),
     ("verdant", "Rajiv Gandhi International Airport Departure Terminal Interior.jpg"),
     ("stormglass", "Chennai traffic at night.jpg"),
