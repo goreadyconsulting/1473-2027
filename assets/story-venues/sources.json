@@ -1,0 +1,58 @@
+{
+  "emberfall": {
+    "source_name": "Oxfambookshop.JPG",
+    "frames": [
+      "assets/story-venues/emberfall-1.webp",
+      "assets/story-venues/emberfall-2.webp",
+      "assets/story-venues/emberfall-3.webp"
+    ]
+  },
+  "glasswind": {
+    "source_name": "LidlNottingham.jpg",
+    "frames": [
+      "assets/story-venues/glasswind-1.webp",
+      "assets/story-venues/glasswind-2.webp",
+      "assets/story-venues/glasswind-3.webp"
+    ]
+  },
+  "verdant": {
+    "source_name": "Rajiv Gandhi International Airport Departure Terminal Interior.jpg",
+    "frames": [
+      "assets/story-venues/verdant-1.webp",
+      "assets/story-venues/verdant-2.webp",
+      "assets/story-venues/verdant-3.webp"
+    ]
+  },
+  "stormglass": {
+    "source_name": "Chennai traffic at night.jpg",
+    "frames": [
+      "assets/story-venues/stormglass-1.webp",
+      "assets/story-venues/stormglass-2.webp",
+      "assets/story-venues/stormglass-3.webp"
+    ]
+  },
+  "bleakwater": {
+    "source_name": "Black Friday Shopping.jpg",
+    "frames": [
+      "assets/story-venues/bleakwater-1.webp",
+      "assets/story-venues/bleakwater-2.webp",
+      "assets/story-venues/bleakwater-3.webp"
+    ]
+  },
+  "sanctum": {
+    "source_name": "Modern hospital room with bed and sofa.jpg",
+    "frames": [
+      "assets/story-venues/sanctum-1.webp",
+      "assets/story-venues/sanctum-2.webp",
+      "assets/story-venues/sanctum-3.webp"
+    ]
+  },
+  "iron": {
+    "source_name": "Group of young people texting on mobile phones. (10699648676).jpg",
+    "frames": [
+      "assets/story-venues/iron-1.webp",
+      "assets/story-venues/iron-2.webp",
+      "assets/story-venues/iron-3.webp"
+    ]
+  }
+}
