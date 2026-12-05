@@ -279,7 +279,16 @@
   $("walkStage").addEventListener("pointerdown",walk);
   $("walkStage").addEventListener("keydown",e=>{if(e.key==="ArrowUp"||e.key===" "||e.key==="Enter"){e.preventDefault();walk();}});
   // Skip the reel on any screen touch, even when full-screen film layers cover the stage.
-  window.addEventListener("pointerdown",()=>{if(scene==="reel"){cancelReel();stage("place");}},true);
+  window.addEventListener("pointerdown",event=>{
+    if(scene!=="reel")return;
+    // Consume the same physical tap before the photo scene is replaced.
+    // Without this, iPad synthesizes a click on the relic underneath and
+    // immediately opens its close-up instead of showing the location.
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    cancelReel();
+    setTimeout(()=>{if(scene==="reel")stage("place");},160);
+  },{capture:true,passive:false});
   $("backToStone").addEventListener("click",e=>{e.stopPropagation();chord([196,294],.025,.7);stage("slab");});
   $("relicStage").addEventListener("pointerdown",closeRelic);
   window.addEventListener("resize",resizeCanvas);
