@@ -68,7 +68,10 @@ const relics=canonical.relics.map(r=>({
    const pic=await page.locator("#reelImage").getAttribute("src");
    assert.ok(pic.includes("assets/story-venues/"),"Photo reel must use real licensed imagery");
    await page.touchscreen.tap(500,380);
-   await page.waitForFunction(()=>document.querySelector("#placeStage.active"),{timeout:9000});
+   await page.waitForTimeout(6800); // generous autoplay fallback for software-rendered CI
+   const activeStages=await page.evaluate(()=>[...document.querySelectorAll(".stage.active")].map(el=>el.id));
+   console.log("After reel tap/autoplay:",JSON.stringify(activeStages),"Page errors:",JSON.stringify(errors));
+   assert.ok(activeStages.includes("placeStage"),"Reel must enter a playable destination");
    await page.waitForTimeout(1100); // CSS crossfade needs time before visual inspection
    assert.ok((await page.locator("#relicGallery .relic-card").count())>=1,
      "Each location should reveal its surviving physical object(s)");
