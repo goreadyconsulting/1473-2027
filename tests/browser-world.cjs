@@ -3,24 +3,21 @@ const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const fs = require("node:fs");
 
-const ids = ["emberfall","glasswind","verdant","stormglass","bleakwater","sanctum","iron"];
-const runes = ["ᚠ","ᚹ","ᛉ","ᚱ","ᛚ","ᛟ","ᚨ"];
-const places = ids.map((id,i)=>({
-  id,name:id,rune:runes[i],
-  background:"./assets/photography/"+id+"-3.webp",
-  stills:[1,2,3].map(n=>"./assets/photography/"+id+"-"+n+".webp")
+const canonical=JSON.parse(fs.readFileSync("portal-content.json","utf8"));
+const runeMap={emberfall:"ᚠ",glasswind:"ᚹ",verdant:"ᛉ",stormglass:"ᚱ",bleakwater:"ᛚ",sanctum:"ᛟ",iron:"ᚨ"};
+const positions=["emberfall","glasswind","verdant","stormglass","bleakwater","sanctum","iron"];
+const places=positions.map(id=>{
+  const p=canonical.places.find(x=>x.id===id);
+  return {...p,rune:runeMap[id],
+    background:"./assets/story-venues/"+id+"-3.webp",
+    stills:[1,2,3].map(n=>"./assets/story-venues/"+id+"-"+n+".webp")};
+});
+const relics=canonical.relics.map(r=>({
+  id:r.id,place_id:r.place_id,active:true,name:r.name,
+  image:"./assets/objects-photography/"+r.id+".webp",
+  power:r.description,catch:r.downside
 }));
-const relics = [
-  {id:"smartphone",place_id:"iron"},
-  {id:"toilet",place_id:"glasswind"},
-  {id:"history",place_id:"emberfall"},
-  {id:"medical",place_id:"sanctum"},
-  {id:"worldmap",place_id:"verdant"},
-  {id:"firearm",place_id:"emberfall"},
-  {id:"led",place_id:"stormglass"},
-  {id:"condoms",place_id:"sanctum"},
-  {id:"filter",place_id:"bleakwater"}
-].map(x=>({...x,active:true,name:x.id,image:"./assets/objects/"+x.id+".svg"}));
+
 (async()=>{
  const browser=await chromium.launch({
    headless:true,channel:"chrome",
@@ -69,12 +66,13 @@ const relics = [
    await page.waitForTimeout(450);
    await page.screenshot({path:"browser-artifacts/04-real-location-photo-reel.png"});
    const pic=await page.locator("#reelImage").getAttribute("src");
-   assert.ok(pic.includes("assets/photography/"),"Photo reel must use real licensed imagery");
+   assert.ok(pic.includes("assets/story-venues/"),"Photo reel must use real licensed imagery");
    await page.touchscreen.tap(500,380);
    await page.waitForFunction(()=>document.querySelector("#placeStage.active"),{timeout:9000});
    await page.waitForTimeout(1100); // CSS crossfade needs time before visual inspection
    assert.ok((await page.locator("#relicGallery .relic-card").count())>=1,
      "Each location should reveal its surviving physical object(s)");
+   assert.equal(relics.length,10);
    const relicShot=await page.locator("#relicGallery .relic-card img").first();
    assert.ok((await relicShot.getAttribute("src")).includes("/assets/objects-photography/"),
      "Players should see genuine photographed objects instead of SVG sketches");
