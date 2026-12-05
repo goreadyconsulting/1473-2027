@@ -21,6 +21,7 @@ SOURCES={
  "led":"Led-flashlight.jpg",
  "condoms":"Overview condoms of different brands.jpg",
  "filter":"Water purification unit.JPG",
+ "seeds":"Vegetable Seed Packets.jpg",
 }
 HEADERS={"User-Agent":"TheCrossing1473/1.1 (noncommercial LARP; photographer credits in PHOTOGRAPHY_CREDITS.md)"}
 def fetch(name):
@@ -64,7 +65,7 @@ def main():
   photo=fetch(name);target=OUT/(id+".webp")
   process(photo,target)
   print(id,name,photo.size,target.stat().st_size,flush=True)
- assert len(list(OUT.glob("*.webp")))==9
+ assert len(list(OUT.glob("*.webp")))==10
 
 if __name__=="__main__":
  main()
