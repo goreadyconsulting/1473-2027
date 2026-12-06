@@ -12,12 +12,13 @@
   const ui=window.CrossingUI,gameClock=ui.createClock();
   let focusReturn='place',connectionOnline=false;
   let inventorySignature='',locationsSignature='',placeSignature='',focusSignature='';
+  function setLabel(id,text){if($(id).textContent!==text)$(id).textContent=text;}
   function paintItem(id,item){if(item)ui.icon($(id),item.id,item.name);}
   function updateClock(){
-    $('playerTimer').textContent=ui.formatTime(gameClock.seconds(performance.now()));
+    setLabel('playerTimer',ui.formatTime(gameClock.seconds(performance.now())));
     const status=snapshot?.session?.status||'ready';
-    $('playerStatus').textContent=({ready:'Awaiting keeper',running:'Time is running',paused:'Paused',stopped:'Session stopped',ended:'Crossing complete'})[status]||status;
-    $('playerConnection').textContent=connectionOnline?'LIVE · SHARED CLOCK':snapshot?'OFFLINE · LAST KNOWN STATE':'CONNECTING…';
+    setLabel('playerStatus',({ready:'Awaiting keeper',running:'Time is running',paused:'Paused',stopped:'Session stopped',ended:'Crossing complete'})[status]||status);
+    setLabel('playerConnection',connectionOnline?'LIVE · SHARED CLOCK':snapshot?'OFFLINE · LAST KNOWN STATE':'CONNECTING…');
   }
   function itemTitle(item){return String(item.name).replace(/ \(.*\)$/,'');}
   function stage(next){
@@ -194,7 +195,7 @@
       overlay.hidden=true;overlay.classList.remove("active");
       lossBusy=false;
       if(scene==="place")renderPlace();
-      if(scene==="relic"&&item.id===focusId){focusId=null;stage("place");}
+      if(scene==="relic")renderFocus();
       if(lossQueue.length)setTimeout(playLoss,250);
     },3300);
   }

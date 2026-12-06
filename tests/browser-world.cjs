@@ -65,12 +65,17 @@ const API='https://mmheljndcdhzzuobjaxz.supabase.co/**';
    await player.waitForSelector('#relicStage.active');
    assert.equal(await player.locator('#itemDescription').textContent(),expected.power);
    assert.equal(await player.locator('#itemDrawback').textContent(),expected.catch);
-   if(expected.id==='smartphone')await player.screenshot({path:'browser-artifacts/04-item-description.png'});
+   if(expected.id==='smartphone'){
+    await player.waitForFunction(()=>getComputedStyle(document.querySelector('#relicStage')).opacity==='1');
+    await player.screenshot({path:'browser-artifacts/04-item-description.png'});
+    if(process.env.CROSSING_PREVIEW==='1')console.log('VISUAL_PREVIEW_ITEM='+(await player.screenshot({type:'jpeg',quality:35})).toString('base64'));
+   }
    await player.locator('#closeRelic').click();await player.locator('#backToStone').click();
   }
   await player.locator('#inventoryToggle').click();
   assert.equal(await player.locator('#inventoryGrid .inventory-slot').count(),10);
   await player.screenshot({path:'browser-artifacts/05-game-inventory.png'});
+  if(process.env.CROSSING_PREVIEW==='1')console.log('VISUAL_PREVIEW_INVENTORY='+(await player.screenshot({type:'jpeg',quality:35})).toString('base64'));
   await player.locator('#inventoryClose').click();
   for(const size of [{width:768,height:1024},{width:1920,height:1080}]){
    await player.setViewportSize(size);await player.waitForTimeout(500);
@@ -89,6 +94,7 @@ const API='https://mmheljndcdhzzuobjaxz.supabase.co/**';
   assert.equal(await phone.locator('#relicList .relic-row').count(),10);
   assert.equal(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await phone.screenshot({path:'browser-artifacts/06-phone-control-panel.png',fullPage:true});
+  if(process.env.CROSSING_PREVIEW==='1')console.log('VISUAL_PREVIEW_PHONE='+(await phone.screenshot({type:'jpeg',quality:40})).toString('base64'));
   await phone.locator('#startBtn').click();
   await phone.waitForFunction(()=>document.querySelector('#phaseBadge').textContent==='RUNNING');
   await player.waitForFunction(()=>document.querySelector('#playerStatus').textContent==='Time is running');

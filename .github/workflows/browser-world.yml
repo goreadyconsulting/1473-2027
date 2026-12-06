@@ -24,6 +24,8 @@ jobs:
           sleep 2
           curl --fail http://127.0.0.1:8080/index.html -o /dev/null
       - name: Verify ten destinations, inventory, shared timer and keeper controls
+        env:
+          CROSSING_PREVIEW: '1'
         run: |
           mkdir -p browser-artifacts
           node tests/browser-world.cjs
