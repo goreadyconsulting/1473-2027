@@ -16,21 +16,23 @@
   <link rel="stylesheet" href="./grounded-world.css">
   <link rel="stylesheet" href="./crossing-ui.css">
   <link rel="stylesheet" href="./inventory.css">
+<link rel="stylesheet" href="./live-event.css">
   <script src="./crossing-ui.js" defer></script>
   <script src="./player.js" defer></script>
+<script src="./live-event.js" defer></script>
   <script type="module" src="./world3d.js"></script>
   <title>The Crossing</title>
 </head>
 <body>
 <main id="world" aria-label="The Crossing">
   <header id="playerHud" class="player-hud">
-    <div class="crossing-clock"><span class="clock-caption">THE CROSSING</span><span id="playerTimer" role="timer" aria-label="Time remaining">07:00:00</span><span id="playerStatus">Awaiting keeper</span></div>
-    <div class="hud-actions"><button id="inventoryToggle" class="game-button" type="button" hidden>INVENTORY <span id="inventoryCount">10 / 10</span></button><span id="playerConnection" class="network-state" role="status">Connecting…</span></div>
+    <div class="crossing-clock"><span class="clock-caption">TEMPORAL CONNECTION <small>1473 / 2027</small></span><span id="playerTimer" role="timer" aria-label="Time remaining">08:00:00</span><span id="playerStatus">Awaiting keeper</span></div>
+    <div class="hud-actions"><span id="portalStatus" class="portal-status stable">STABLE</span><button id="inventoryToggle" class="game-button" type="button" hidden>INVENTORY <span id="inventoryCount">11 / 11</span></button><span id="playerConnection" class="network-state" role="status">Connecting…</span></div>
   </header>
   <section id="portalStage" class="stage active vortex-stage" aria-label="Enter the time portal" tabindex="0">
     <canvas id="portalCanvas" aria-hidden="true"></canvas>
     <div class="vortex-vignette" aria-hidden="true"></div>
-    <div class="vortex-glow" aria-hidden="true"></div>
+    <div class="vortex-glow" aria-hidden="true"></div><div class="portal-title"><h1>Temporal Connection</h1><p>1473 / 2027</p><small>Touch the connection</small></div>
   </section>
 
   <section id="walkStage" class="stage walk-stage" aria-label="The walkway between worlds" tabindex="0">
@@ -49,7 +51,7 @@
     </div>
   </section>
 
-  <section id="slabStage" class="stage slab-stage" aria-label="Ten destinations">
+  <section id="slabStage" class="stage slab-stage" aria-label="All remaining future objects">
     <div class="slab-ambience"></div>
     <div class="slab-floor"></div>
     <div class="slab-pillar left"></div><div class="slab-pillar right"></div>
@@ -59,7 +61,7 @@
       <div class="dial-rings"></div>
       <div class="rune-core" aria-hidden="true">ᛟ</div>
     </div>
-    <div class="location-picker"><h1>Choose a destination</h1><p>Ten crossings. Ten relics. One decision that changes everything.</p><div id="runeWheel" class="rune-wheel" aria-label="Ten destinations"></div></div>
+    <div class="location-picker"><h1>Choose what survives</h1><p id="boardSummary">Eleven objects from the future.</p><div id="runeWheel" class="rune-wheel" aria-label="All remaining objects"></div></div>
   </section>
 
   <section id="reelStage" class="stage reel-stage" aria-label="Entering a destination">
@@ -82,7 +84,7 @@
   </section>
 
   <section id="relicStage" class="stage relic-stage" aria-label="Relic examination">
-    <article class="item-sheet"><div class="item-art"><div id="relicHero"></div></div><div class="item-copy"><div id="itemCategory" class="eyebrow"></div><h1 id="itemName"></h1><div id="itemLocation" class="item-location"></div><span id="itemState" class="item-state"></span><p id="itemDescription"></p><div class="drawback-box"><h2>THE CATCH</h2><p id="itemDrawback"></p></div><button id="closeRelic" type="button" class="game-button close-item">← BACK</button></div></article>
+    <article class="item-sheet"><div class="item-art"><div id="relicHero"></div></div><div class="item-copy"><div id="itemCategory" class="eyebrow"></div><h1 id="itemName"></h1><div id="itemLocation" class="item-location"></div><span id="itemState" class="item-state"></span><p id="itemDescription"></p><div class="drawback-box"><h2>LIMITATION</h2><p id="itemDrawback"></p></div><div class="object-actions"><button id="closeRelic" type="button" class="game-button close-item">← BACK</button><button id="destroyItem" type="button" class="game-button destroy">DESTROY</button><button id="chooseFinalItem" type="button" class="game-button primary" hidden>CHOOSE FOR TRANSFER</button></div><p id="objectActionNote" class="action-note"></p></div></article>
   </section>
 
   <div id="lossOverlay" class="loss-overlay" hidden aria-hidden="true">
@@ -95,7 +97,13 @@
     <div id="finalRelic"></div><div id="finalItemName" class="final-name"></div>
     <div class="final-symbol" aria-hidden="true">ᛟ</div>
   </div>
-  <dialog id="inventoryDialog" class="game-dialog" aria-labelledby="inventoryTitle"><header class="dialog-header"><div><h2 id="inventoryTitle">Relic inventory</h2><p id="inventorySummary">Ten relics from the world beyond.</p></div><button id="inventoryClose" type="button" class="game-button">CLOSE</button></header><div id="inventoryGrid" class="inventory-grid"></div></dialog>
+  <dialog id="inventoryDialog" class="game-dialog" aria-labelledby="inventoryTitle"><header class="dialog-header"><div><h2 id="inventoryTitle">Relic inventory</h2><p id="inventorySummary">Eleven objects from the world beyond.</p></div><button id="inventoryClose" type="button" class="game-button">CLOSE</button></header><div id="inventoryGrid" class="inventory-grid"></div></dialog>
 </main>
+<section id="challengePanel" class="challenge-panel" hidden aria-live="polite"><div><strong>CRITICAL INSTABILITY</strong><p id="challengeInstruction"></p></div><span id="challengeTimer" role="timer">02:00</span></section>
+<div id="finalWarning" class="final-warning" hidden><strong>PORTAL CLOSING</strong><span>Choose the one object to bring back to 1473.</span></div>
+<div id="signalGlitch" class="signal-glitch" hidden aria-hidden="true"><div id="signalMedia"></div><p id="signalMessage"></p></div>
+<div id="gameToast" class="game-toast" role="status" hidden></div>
+<dialog id="decisionDialog" class="game-dialog decision-dialog" aria-labelledby="decisionTitle"><h2 id="decisionTitle"></h2><p id="decisionText"></p><p id="decisionError" role="alert"></p><div><button id="decisionCancel" class="game-button" type="button">CANCEL</button><button id="decisionConfirm" class="game-button destroy" type="button">DESTROY OBJECT</button></div></dialog>
+<section id="transferCurtain" class="transfer-curtain" hidden><div class="transfer-ring"></div><div id="transferIcon"></div><h1 id="transferTitle"></h1><p id="transferMessage"></p></section>
 </body>
 </html>

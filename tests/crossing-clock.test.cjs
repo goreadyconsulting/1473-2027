@@ -2,8 +2,8 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {createClock,formatTime}=require('../crossing-ui.js');
 test('a running countdown uses elapsed time from a monotonic anchor',()=>{
- const c=createClock();c.update({status:'running',remaining_seconds:25200},1000);
- assert.equal(c.seconds(6000),25195);assert.equal(formatTime(c.seconds(6000)),'06:59:55');
+ const c=createClock();c.update({status:'running',remaining_seconds:28800},1000);
+ assert.equal(c.seconds(6000),28795);assert.equal(formatTime(c.seconds(6000)),'07:59:55');
 });
 test('pause and stop freeze the last authoritative remaining time',()=>{
  for(const status of ['paused','stopped','ready','ended']){
@@ -23,5 +23,5 @@ test('offline reload accounts for cache age only while a session is running',()=
 });
 test('countdown is clamped at zero and formats hours without truncation',()=>{
  const c=createClock();c.update({status:'running',remaining_seconds:1},0);
- assert.equal(c.seconds(3000),0);assert.equal(formatTime(-5),'00:00:00');assert.equal(formatTime(25200),'07:00:00');
+ assert.equal(c.seconds(3000),0);assert.equal(formatTime(-5),'00:00:00');assert.equal(formatTime(28800),'08:00:00');
 });

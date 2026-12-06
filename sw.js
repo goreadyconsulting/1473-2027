@@ -1,5 +1,5 @@
 /* Offline player and keeper shell. Game time and commands remain server owned. */
-const CACHE="larp-crossing-v12-rpg-inventory";
+const CACHE="larp-crossing-v13-live-event";
 const SHELL=[
   "./",
   "./index.html",
@@ -8,6 +8,12 @@ const SHELL=[
   "./cinematic.css",
   "./grounded-world.css",
   "./inventory.css",
+  "./live-event.css",
+  "./live-event.js",
+  "./admin/live-event-admin.js",
+  "./assets/icons/camera.png",
+  "./assets/locations/studio.svg",
+  "./assets/locations/relic.svg",
   "./crossing-ui.js",
   "./crossing-ui.css",
   "./world3d.js",

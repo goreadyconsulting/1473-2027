@@ -13,7 +13,7 @@
   let focusReturn='place',connectionOnline=false;
   let inventorySignature='',locationsSignature='',placeSignature='',focusSignature='';
   function setLabel(id,text){if($(id).textContent!==text)$(id).textContent=text;}
-  function paintItem(id,item){if(item)ui.icon($(id),item.id,item.name);}
+  function paintItem(id,item){if(item)ui.icon($(id),item.icon_key||item.id,item.name);}
   function updateClock(){
     setLabel('playerTimer',ui.formatTime(gameClock.seconds(performance.now())));
     const status=snapshot?.session?.status||'ready';
@@ -95,21 +95,22 @@
     if(stepCount>=12){setTimeout(()=>{if(scene==="walk"){chord([155.6,233.1,311.1],.05,1.3);stage("slab");}},330);}
   }
   function renderSlab(){
-    const wheel=$('runeWheel');
-    if(!snapshot||!Array.isArray(snapshot.places))return;
-    if(window.portal3d)window.portal3d.setLocations(snapshot.places,choose);
-    const signature=JSON.stringify([snapshot.places,snapshot.relics.map(r=>[r.id,r.place_id,r.active])]);
-    if(signature===locationsSignature)return;locationsSignature=signature;
-    wheel.replaceChildren();
-    snapshot.places.forEach(loc=>{
-      const item=snapshot.relics.find(r=>r.place_id===loc.id);
-      const b=document.createElement('button');b.type='button';b.className='location-card'+(item?.active?'':' depleted');
-      b.dataset.placeId=loc.id;b.setAttribute('aria-label',loc.name);
-      const icon=document.createElement('span');icon.className='location-icon';ui.locationIcon(icon,loc.id,'');
-      const title=document.createElement('strong');title.textContent=loc.name;
-      const status=document.createElement('small');status.textContent=item?.active?'1 RELIC REMAINS':'RELIC LOST';
-      b.append(icon,title,status);b.addEventListener('click',e=>{e.stopPropagation();choose(loc.id)});wheel.appendChild(b);
-    });
+    if(!snapshot)return;
+    const wheel=$('runeWheel'),alive=snapshot.relics.filter(r=>r.active);
+    wheel.style.setProperty('--columns',String(Math.max(1,Math.min(6,alive.length))));
+    wheel.style.setProperty('--portrait-columns',String(Math.max(1,Math.min(3,alive.length))));wheel.dataset.count=String(alive.length);
+    $('boardSummary').textContent=alive.length+' of '+snapshot.relics.length+' objects remain. Inspect an object to decide its fate.';
+    const signature=JSON.stringify([snapshot.places,snapshot.relics]);if(signature===locationsSignature)return;locationsSignature=signature;
+    if(window.portal3d)window.portal3d.setLocations(snapshot.places,choose);wheel.replaceChildren();
+    for(const item of alive){
+      const loc=snapshot.places.find(p=>p.id===item.place_id),button=document.createElement('button');
+      button.type='button';button.className='location-card object-tile';button.dataset.itemId=item.id;button.dataset.placeId=item.place_id;button.setAttribute('aria-label',item.name);
+      const origin=document.createElement('small');origin.className='object-location';origin.textContent=loc?.name||'Unknown destination';
+      const title=document.createElement('strong');title.textContent=itemTitle(item);
+      const summary=document.createElement('span');summary.className='object-summary';summary.textContent=item.short_description||item.power?.split('. ')[0]||'';
+      button.append(origin,ui.createIcon(item.icon_key||item.id,item.name),title,summary);button.addEventListener('click',()=>openRelic(item.id));wheel.appendChild(button);
+    }
+    if(!alive.length){const text=document.createElement('p');text.textContent='The keeper is preparing the next transmission.';wheel.appendChild(text)}
   }
   function cancelReel(){for(const t of reelTimeouts)clearTimeout(t);reelTimeouts=[];reelInFlight=false;}
   function choose(id){
@@ -135,10 +136,10 @@
     const gallery=$('relicGallery');gallery.replaceChildren();
     for(const item of snapshot.relics.filter(o=>o.place_id===placeId)){
       const b=document.createElement('button');b.type='button';b.className='relic-card'+(item.active?'':' eliminated');b.setAttribute('aria-label',item.name);
-      const category=document.createElement('small');category.textContent=ui.category(item.id).toUpperCase()+' · RELIC';
+      const category=document.createElement('small');category.textContent=ui.category(item.icon_key||item.id).toUpperCase()+' · RELIC';
       const title=document.createElement('strong');title.textContent=itemTitle(item);
       const prompt=document.createElement('span');prompt.className='inspect-prompt';prompt.textContent=item.active?'INSPECT RELIC':'LOST · VIEW DESCRIPTION';
-      b.append(category,ui.createIcon(item.id,item.name),title,prompt);
+      b.append(category,ui.createIcon(item.icon_key||item.id,item.name),title,prompt);
       b.addEventListener('click',()=>openRelic(item.id));gallery.appendChild(b);
     }
   }
@@ -147,7 +148,7 @@
     const signature=JSON.stringify([item,snapshot.places]);
     if(signature===focusSignature)return;focusSignature=signature;
     paintItem('relicHero',item);$('itemName').textContent=itemTitle(item);
-    $('itemCategory').textContent=ui.category(item.id).toUpperCase()+' · RELIC FROM 2027';
+    $('itemCategory').textContent=ui.category(item.icon_key||item.id).toUpperCase()+' · RELIC FROM 2027';
     $('itemDescription').textContent=item.power||item.description||'No description supplied.';
     $('itemDrawback').textContent=item.catch||item.downside||'No drawback supplied.';
     const loc=snapshot.places.find(p=>p.id===item.place_id);
@@ -156,7 +157,7 @@
     $('itemState').classList.toggle('eliminated',!item.active);
   }
   function openRelic(id){
-    const item=snapshot?.relics.find(r=>r.id===id);if(!item)return;
+    const item=snapshot?.relics.find(r=>r.id===id&&r.active);if(!item)return;
     if(scene!=='relic')focusReturn=scene==='reel'?'place':scene;
     focusId=id;chord([220,330,440],.02,.55);renderFocus();stage('relic');
   }
@@ -169,11 +170,11 @@
     const signature=JSON.stringify(snapshot.relics);
     if(signature===inventorySignature)return;inventorySignature=signature;
     const grid=$('inventoryGrid');grid.replaceChildren();
-    for(const item of snapshot.relics){
+    for(const item of snapshot.relics.filter(r=>r.active)){
       const b=document.createElement('button');b.type='button';b.className='inventory-slot'+(item.active?'':' eliminated');b.dataset.itemId=item.id;
       const name=document.createElement('strong');name.textContent=itemTitle(item);
       const status=document.createElement('small');status.textContent=item.active?'AVAILABLE':'LOST';
-      b.append(ui.createIcon(item.id,item.name),name,status);
+      b.append(ui.createIcon(item.icon_key||item.id,item.name),name,status);
       b.addEventListener('click',()=>{$('inventoryDialog').close();openRelic(item.id)});grid.appendChild(b);
     }
   }
@@ -199,15 +200,7 @@
       if(lossQueue.length)setTimeout(playLoss,250);
     },3300);
   }
-  function finalizeIfNeeded(){
-    if(!snapshot||!snapshot.session||snapshot.session.status!=="ended"){$("finalOverlay").hidden=true;return;}
-    const alive=snapshot.relics.filter(x=>x.active);
-    if(alive.length!==1)return;
-    if(!lossBusy&&!lossQueue.length){
-      paintItem("finalRelic",alive[0]);$("finalItemName").textContent=itemTitle(alive[0]);
-      $("finalOverlay").hidden=false;releaseWake();
-    } else setTimeout(finalizeIfNeeded,4200);
-  }
+  function finalizeIfNeeded(){ $("finalOverlay").hidden=true; }
   function onSnapshot(s,cachedAge=0){
     if(!s||!s.session||!Array.isArray(s.relics)||!Array.isArray(s.places))return;
     const newRun=runId!==null&&runId!==s.session.run_id;
@@ -220,6 +213,7 @@
       focusId=null;placeId=null;stepCount=0;seenEventId=null;stage("portal");
       if($("inventoryDialog").open)$("inventoryDialog").close();
     }
+    if(scene==='relic'&&!s.relics.some(r=>r.id===focusId&&r.active)){focusId=null;stage('slab');}
     runId=s.session.run_id;journeyVersion=s.session.journey_version;
     const sorted=(s.events||[]).slice().sort((a,b)=>Number(a.id)-Number(b.id));
     if(seenEventId===null){
@@ -227,7 +221,7 @@
     } else {
       const fresh=sorted.filter(e=>Number(e.id)>seenEventId);
       if(fresh.length)seenEventId=Number(fresh[fresh.length-1].id);
-      const losses=fresh.filter(e=>["hourly","bonus","manual"].includes(e.kind));
+      const losses=fresh.filter(e=>["hourly","bonus","manual","player","failure"].includes(e.kind));
       if(losses.length)queueLosses(losses);
     }
     if(scene==="place")renderPlace();
@@ -235,6 +229,7 @@
     if(scene==="relic")renderFocus();
     if(s.session.status==="ended")finalizeIfNeeded();
     else $("finalOverlay").hidden=true;
+    window.dispatchEvent(new CustomEvent("crossingstate",{detail:s}));
   }
   async function sync(){
     if(updating)return;
@@ -344,6 +339,8 @@
     const saved=Number(localStorage.getItem("larp_snapshot_saved_at"))||Date.now();
     if(offline&&offline.ok)onSnapshot(offline,Math.max(0,Date.now()-saved)/1000);
   }catch{}
+  window.CrossingPlayer={getSnapshot:()=>snapshot,getFocusedItem:()=>snapshot?.relics.find(r=>r.id===focusId),openRelic,closeRelic,showBoard:()=>stage('slab'),getScene:()=>scene,playTone:chord,sync,applySnapshot:s=>{connectionOnline=true;try{localStorage.setItem('larp_last_online_snapshot',JSON.stringify(s));localStorage.setItem('larp_snapshot_saved_at',String(Date.now()))}catch{}onSnapshot(s)}};
+  window.addEventListener('resize',()=>{if(scene==='slab')renderSlab()});
   sync();setInterval(sync,2600);setInterval(updateClock,250);
 })();
 

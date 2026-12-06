@@ -460,7 +460,7 @@ import * as THREE from "./vendor/three.module.js";
       runeGroup.remove(node);
     }
     runeMeshes.length = 0;
-    const list = locations.slice(0, 10);
+    const list = locations.slice(0, 16);
     list.forEach((place, i) => {
       const angle = -Math.PI / 2 + (i * 2 * Math.PI / list.length);
       const rad = 3.06;
@@ -593,7 +593,7 @@ import * as THREE from "./vendor/three.module.js";
   function setLocations(places, handler) {
     if (Array.isArray(places) && places.length > 0) {
       selectRune = typeof handler === "function" ? handler : () => {};
-      const sig = places.slice(0, 10).map(p => p.id + ":" + p.rune).join("|");
+      const sig = places.slice(0, 16).map(p => p.id + ":" + p.rune).join("|");
       if (sig !== selectedSignature) {
         selectedLocations = places;
         selectedSignature = sig;

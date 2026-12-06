@@ -1,79 +1,36 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a171d">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<title>Portal Control · Organiser</title>
-<link rel="icon" type="image/svg+xml" href="../icon.svg">
-<link rel="stylesheet" href="./admin.css">
-<link rel="stylesheet" href="../crossing-ui.css">
-<script defer src="../crossing-ui.js"></script>
-<script defer src="./admin.js"></script>
-</head>
-<body>
-<div class="admin-shell">
-  <header class="top">
-    <div class="logomark">ᛟ</div>
-    <div><div class="eyebrow">1473 — 2027</div><h1>PORTAL CONTROL</h1><p class="sub">PRIVATE ORGANISER CONSOLE</p></div>
-    <span id="connection" class="connection offline" title="Backend connection"><span></span></span>
-  </header>
-
-  <section id="loginView" class="auth-view">
-    <div class="auth-art"><span>ᚠ</span><span>ᛟ</span><span>ᚹ</span></div>
-    <h2>THE KEEPER'S KEY</h2>
-    <p>Only the keeper may change what survives the crossing.</p>
-    <form id="loginForm" autocomplete="off">
-      <label for="accessCode">ACCESS CODE</label>
-      <input id="accessCode" type="password" autocomplete="off" spellcheck="false" placeholder="Enter the keeper's key" required>
-      <button class="btn primary full" type="submit">UNLOCK CONTROL</button>
-    </form>
-    <div class="feedback" id="authFeedback" role="status"></div>
-  </section>
-
-  <div id="dashboard" hidden>
-    <div class="dashboard-header">
-      <div><div class="eyebrow">THE SEVEN-HOUR CROSSING</div><h2>LIVE SESSION</h2></div>
-      <button id="logout" class="tiny-button" type="button">LOCK CONSOLE</button>
-    </div>
-
-    <section class="clock-card">
-      <div class="clock-top"><span>TIME LEFT</span><span id="phaseBadge" class="phase ready">READY</span></div>
-      <div id="sessionTimer" class="huge-timer" role="timer">07:00:00</div>
-      <div class="clock-bottom"><div><small>NEXT ELIMINATION</small><strong id="nextLoss">01:00:00</strong></div><div><small>RANDOM DOUBLE HOUR</small><strong id="doubleHour">SEALED</strong></div></div>
-      <div id="hourMarks" class="hour-marks" aria-label="Seven hour markers"></div>
-    </section>
-
-    <section class="actions-card">
-      <div class="section-bar"><h3>SESSION CONTROLS</h3></div>
-      <div class="actions">
-        <button id="startBtn" class="btn primary" type="button">START 7-HOUR SESSION</button>
-        <button id="pauseBtn" class="btn secondary" type="button">PAUSE</button>
-        <button id="resumeBtn" class="btn secondary" type="button">RESUME</button>
-        <button id="stopBtn" class="btn danger-outline" type="button">STOP SESSION</button>
-        <button id="resetViewBtn" class="btn outline" type="button">RETURN iPAD TO PORTAL</button>
-        <button id="resetBtn" class="btn danger-outline" type="button">RESET ENTIRE SESSION</button>
-      </div>
-      <p class="hint">Pause freezes the countdown. Resume continues it. Stop ends the run and keeps the current time and inventory. Reset prepares a fresh seven-hour session.</p>
-    </section>
-
-    <section class="relics-card">
-      <div class="section-bar"><h3>TEN RELICS</h3><div id="relicCounter" class="counter">10 ACTIVE</div></div>
-      <p class="hint">Every hour the portal claims one surviving relic. In one randomly chosen hour, it claims two. Restore any eliminated relic here. With ten starting relics, two survive the scheduled eight losses; manually eliminate one to select a single final relic.</p>
-      <div class="inventory-tools"><input id="itemSearch" type="search" placeholder="Search relics…" aria-label="Search relics"><select id="itemFilter" aria-label="Inventory filter"><option value="all">All items</option><option value="active">Available</option><option value="lost">Eliminated</option></select><button id="restoreAllBtn" class="btn outline" type="button">RESTORE ALL</button></div>
-      <div id="relicList" class="relic-list"></div>
-    </section>
-
-    <section class="events-card">
-      <div class="section-bar"><h3>EVENT HISTORY</h3></div>
-      <div id="eventList" class="event-list"></div>
-    </section>
-
-    <div id="feedback" class="feedback" aria-live="polite"></div>
-    <footer>REMOTE KEEPER TERMINAL · LIVE SUPABASE CONNECTION</footer>
-  </div>
-</div>
-<dialog id="editItemDialog" class="edit-dialog" aria-labelledby="editItemTitle"><form id="editItemForm"><div class="edit-heading"><h2 id="editItemTitle">Edit relic</h2><button id="editCancel" class="tiny-button" type="button">CANCEL</button></div><label for="editName">ITEM NAME</label><input id="editName" maxlength="120" required><label for="editLocation">LOCATION</label><select id="editLocation" required></select><p class="hint">Moving a relic swaps it with the item at the destination. Each location keeps one item.</p><label for="editDescription">DESCRIPTION / BENEFIT</label><textarea id="editDescription" rows="7" maxlength="6000" required></textarea><label for="editDrawback">DRAWBACK</label><textarea id="editDrawback" rows="4" maxlength="3000" required></textarea><p id="editFeedback" class="feedback" role="status"></p><button id="editSave" class="btn primary full" type="submit">SAVE ITEM</button></form></dialog>
-</body>
-</html>
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#191020"><meta name="apple-mobile-web-app-capable" content="yes"><title>Portal Control · Organiser</title>
+<link rel="icon" type="image/svg+xml" href="../icon.svg"><link rel="stylesheet" href="./admin.css"><link rel="stylesheet" href="../crossing-ui.css">
+<script defer src="../crossing-ui.js"></script><script defer src="./admin.js"></script><script defer src="./live-event-admin.js"></script></head><body>
+<div class="admin-shell"><header class="top"><div class="logomark">ᛟ</div><div><div class="eyebrow">1473 — 2027</div><h1>PORTAL CONTROL</h1><p class="sub">PRIVATE ORGANISER CONSOLE</p></div><span id="connection" class="connection offline" title="Backend connection"><span></span></span></header>
+<section id="loginView" class="auth-view"><div class="auth-art"><span>ᚠ</span><span>ᛟ</span><span>ᚹ</span></div><h2>THE KEEPER'S KEY</h2><p>Only the keeper may change what survives the crossing.</p><form id="loginForm" autocomplete="off"><label for="accessCode">ACCESS CODE</label><input id="accessCode" type="password" autocomplete="off" spellcheck="false" placeholder="Enter the keeper's key" required><button class="btn primary full" type="submit">UNLOCK CONTROL</button></form><div class="feedback" id="authFeedback" role="status"></div></section>
+<div id="dashboard" hidden>
+<div class="dashboard-header"><div><div class="eyebrow">31 DECEMBER · 14:00–22:00 UK</div><h2>LIVE SESSION</h2></div><button id="logout" class="tiny-button" type="button">LOCK CONSOLE</button></div>
+<section class="clock-card"><div class="clock-top"><span>TIME LEFT</span><span id="phaseBadge" class="phase ready">READY</span></div><div id="sessionTimer" class="huge-timer" role="timer">08:00:00</div><div class="clock-bottom"><div><small>NEXT MALFUNCTION</small><strong id="nextLoss">01:00:00</strong></div><div><small>PORTAL STATUS</small><strong id="doubleHour">STABLE</strong></div></div><div id="hourMarks" class="hour-marks" aria-label="Fixed malfunction schedule"></div></section>
+<section class="actions-card"><div class="section-bar"><h3>SESSION CONTROLS</h3></div><div class="actions">
+<button id="startBtn" class="btn primary" type="button">START 8-HOUR SESSION</button><button id="pauseBtn" class="btn secondary" type="button">PAUSE</button><button id="resumeBtn" class="btn secondary" type="button">RESUME</button><button id="stopBtn" class="btn danger-outline" type="button">STOP SESSION</button><button id="resetViewBtn" class="btn outline" type="button">RETURN iPAD TO PORTAL</button><button id="resetBtn" class="btn danger-outline" type="button">RESET ENTIRE SESSION</button></div><p class="hint">Start at 14:00 UK for the planned timetable. Pause freezes both clocks. Stop keeps the time and inventory. Reset returns every retained object and prepares a fresh eight-hour run.</p></section>
+<section class="actions-card"><div class="section-bar"><h3>LIVE INTERVENTIONS</h3></div><p id="malfunctionStatus" class="hint">Portal stable.</p><label for="malfunctionRequired">OBJECTS REQUIRED</label><select id="malfunctionRequired"><option value="1">1 object</option><option value="2">2 objects</option><option value="3">3 objects</option></select><div class="actions"><button id="triggerMalfunction" class="btn danger-outline">TRIGGER MALFUNCTION</button><button id="cancelMalfunction" class="btn outline">STABILISE PORTAL</button></div><label for="manualMedia">GLITCH CONTENT</label><select id="manualMedia"><option value="">Random enabled content</option></select><button id="triggerGlitch" class="btn outline full">TRIGGER VISUAL GLITCH</button><p class="hint">Glitches never remove objects. Omkar's appearance and negotiations: 20:15–21:30 UK.</p></section>
+<section class="actions-card"><div class="section-bar"><h3>FINAL CHOICE & TRANSFER</h3></div><p id="endingStatus" class="hint">Exploration in progress.</p><div class="actions"><button id="beginFinalBtn" class="btn secondary">OPEN / REOPEN FINAL CHOICE</button></div><label for="keeperFinalItem">KEEPER OVERRIDE</label><select id="keeperFinalItem"></select><div class="actions"><button id="setFinalBtn" class="btn outline">CONFIRM THIS OBJECT</button><button id="closePortalBtn" class="btn danger-outline">TRANSFER & CLOSE PORTAL</button></div><p class="hint">Players confirm a choice separately from destruction. Transfer begins only when you press TRANSFER & CLOSE PORTAL. The ending lasts ten seconds and fades to black.</p></section>
+<section class="relics-card"><div class="section-bar"><h3>FUTURE OBJECTS</h3><div id="relicCounter" class="counter">11 ACTIVE</div></div><p class="hint">Restore destroyed objects or edit their lore and location. Removing an object keeps it in the Removed filter so it can be recovered.</p><div class="inventory-tools"><input id="itemSearch" type="search" placeholder="Search objects…" aria-label="Search objects"><select id="itemFilter" aria-label="Inventory filter"><option value="all">All items</option><option value="active">Available</option><option value="lost">Destroyed</option><option value="archived">Removed</option></select><button id="restoreAllBtn" class="btn outline">RESTORE ALL</button><button id="addItemBtn" class="btn outline">ADD OBJECT</button></div><div id="relicList" class="relic-list"></div></section>
+<section class="actions-card"><div class="section-bar"><h3>EVENT SETTINGS</h3></div><form id="settingsForm">
+<p class="hint">Event times are UK time on 31 December, measured from the 14:00 start. Changes take effect immediately; use before the live run where possible.</p>
+<div class="field-pair"><div><label for="settingHours">SESSION HOURS</label><input id="settingHours" type="number" value="8" readonly></div><div><label for="settingFinalTime">FINAL CHOICE</label><input id="settingFinalTime" type="time" value="21:40" required></div></div>
+<div class="field-pair"><div><label for="settingChallenge">CHALLENGE SECONDS</label><input id="settingChallenge" type="number" min="10" max="1800" value="120" required></div><div><label for="settingLosses">FAILURE LOSSES</label><input id="settingLosses" type="number" min="0" max="10" value="2" required></div></div>
+<label>MALFUNCTION TIMES / REQUIRED OBJECTS</label><div id="scheduleEditor"></div><button id="addScheduleRow" class="tiny-button" type="button">ADD MALFUNCTION</button>
+<label class="check-label"><input id="settingRandom" type="checkbox" checked> RANDOM VISUAL GLITCHES</label><div class="field-pair"><div><label for="settingGlitchMin">MIN INTERVAL (SECONDS)</label><input id="settingGlitchMin" type="number" min="10" max="3600" value="180" required></div><div><label for="settingGlitchMax">MAX INTERVAL (SECONDS)</label><input id="settingGlitchMax" type="number" min="10" max="7200" value="480" required></div></div><p id="settingsFeedback" class="feedback" role="status"></p><button class="btn primary full" type="submit">SAVE SETTINGS</button></form></section>
+<section class="actions-card"><div class="section-bar"><h3>GLITCH LIBRARY</h3><button id="addMediaBtn" class="tiny-button">ADD CONTENT</button></div><p class="hint">Use a message or a direct HTTPS image/video URL. Video plays silently. Content can be disabled and restored without changing code.</p><div id="mediaList"></div></section>
+<section class="events-card"><div class="section-bar"><h3>EVENT HISTORY</h3></div><div id="eventList" class="event-list"></div></section><div id="feedback" class="feedback" aria-live="polite"></div><footer>REMOTE KEEPER TERMINAL · SHARED LIVE CONNECTION</footer>
+</div></div>
+<dialog id="editItemDialog" class="edit-dialog" aria-labelledby="editItemTitle"><form id="editItemForm"><div class="edit-heading"><h2 id="editItemTitle">Edit object</h2><button id="editCancel" class="tiny-button" type="button">CANCEL</button></div>
+<label for="editName">ITEM NAME</label><input id="editName" maxlength="120" required>
+<div id="editExistingLocation"><label for="editLocation">LOCATION</label><select id="editLocation"></select><p class="hint">Moving an object swaps it with the object at the destination.</p></div>
+<div id="editNewLocation" hidden><label for="editLocationName">NEW LOCATION NAME</label><input id="editLocationName" maxlength="120"></div>
+<label for="editSummary">SHORT CARD DESCRIPTION</label><textarea id="editSummary" rows="2" maxlength="240" required></textarea>
+<label for="editIcon">STYLISED ICON</label><select id="editIcon"></select>
+<label for="editDescription">DESCRIPTION / BENEFIT</label><textarea id="editDescription" rows="7" maxlength="6000" required></textarea>
+<label for="editDrawback">LIMITATION</label><textarea id="editDrawback" rows="4" maxlength="3000" required></textarea>
+<p id="editFeedback" class="feedback" role="status"></p><button id="editSave" class="btn primary full" type="submit">SAVE OBJECT</button></form></dialog>
+<dialog id="mediaDialog" class="edit-dialog" aria-labelledby="mediaDialogTitle"><form id="mediaForm"><div class="edit-heading"><h2 id="mediaDialogTitle">Glitch content</h2><button id="mediaCancel" class="tiny-button" type="button">CANCEL</button></div>
+<label for="mediaTitle">TITLE</label><input id="mediaTitle" maxlength="120" required><label for="mediaKind">TYPE</label><select id="mediaKind"><option value="message">Message</option><option value="image">Image</option><option value="video">Video</option></select><label for="mediaContent">MESSAGE OR DIRECT HTTPS URL</label><textarea id="mediaContent" rows="5" maxlength="3000" required></textarea><label for="mediaDuration">DISPLAY SECONDS</label><input id="mediaDuration" type="number" min="3" max="120" value="6" required><label class="check-label"><input id="mediaEnabled" type="checkbox" checked> ENABLED</label><p id="mediaFeedback" class="feedback" role="status"></p><button id="saveMedia" class="btn primary full" type="submit">SAVE CONTENT</button></form></dialog>
+</body></html>

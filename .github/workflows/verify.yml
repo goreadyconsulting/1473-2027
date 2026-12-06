@@ -19,6 +19,8 @@ jobs:
         run: |
           node --check player.js
           node --check crossing-ui.js
+          node --check live-event.js
+          node --check admin/live-event-admin.js
           node --input-type=module --check < world3d.js
           node --input-type=module --check < vendor/three.module.js
           node --check admin/admin.js

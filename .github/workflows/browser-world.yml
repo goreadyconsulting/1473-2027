@@ -1,4 +1,4 @@
-name: Browser QA — portal and RPG inventory
+name: Browser QA — eleven-object live event
 on:
   push:
     branches:
@@ -23,7 +23,7 @@ jobs:
           python3 -m http.server 8080 > /tmp/larp-http.log 2>&1 &
           sleep 2
           curl --fail http://127.0.0.1:8080/index.html -o /dev/null
-      - name: Verify ten destinations, inventory, shared timer and keeper controls
+      - name: Verify player choices, layouts, challenges and keeper finale
         env:
           CROSSING_PREVIEW: '1'
         run: |

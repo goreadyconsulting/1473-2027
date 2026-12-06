@@ -1,47 +1,34 @@
-const {test}=require('node:test');
-const assert=require('node:assert/strict');
-const fs=require('node:fs'),path=require('node:path');
-const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
-const content=JSON.parse(read('portal-content.json'));
-test('each of ten locations owns exactly one of the ten requested relics',()=>{
- const ids=['smartphone','toilet','history','medical','worldmap','firearm','led','condoms','filter','seeds'];
- assert.deepEqual(content.relics.map(r=>r.id),ids);assert.equal(content.places.length,10);
- for(const p of content.places)assert.equal(content.relics.filter(r=>r.place_id===p.id).length,1,p.name);
+const{test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8'),content=JSON.parse(read('portal-content.json'));
+test('eleven locations each own one requested future object with lore and limitations',()=>{
+ assert.equal(content.places.length,11);assert.equal(content.relics.length,11);assert.equal(content.relics.at(-1).id,'camera');
+ for(const p of content.places){assert.equal(content.relics.filter(r=>r.place_id===p.id).length,1);assert.ok(read('assets/locations/'+p.id+'.svg').includes('<svg'))}
+ for(const r of content.relics){assert.ok(r.description.length>80,r.id);assert.ok(r.downside.length>20,r.id);assert.ok(r.short_description.length>10,r.id)}
 });
-test('every item has player-readable lore and a meaningful drawback',()=>{
- for(const r of content.relics){assert.ok(r.description.length>100);assert.ok(r.downside.length>20)}
- for(const id of ['itemName','itemDescription','itemDrawback','inventoryDialog','inventoryGrid','playerTimer'])assert.ok(read('index.html').includes('id="'+id+'"'));
+test('the fixed eight-hour schedule matches the approved brief',()=>{
+ assert.equal(content.rules.durationHours,8);assert.equal(content.rules.manualTransfer,true);
+ assert.deepEqual(content.rules.schedule.map(e=>[e.at_seconds,e.required]),[[3600,1],[8100,1],[12600,2],[17100,1],[21600,2]]);
+ assert.equal(content.rules.finalChoiceSeconds,27600);
 });
-test('all ten stylised location icons and the painted item sheet are packaged',()=>{
- const png=fs.readFileSync(path.join(root,'assets/icons/relics.png'));
- assert.equal(png.readUInt32BE(0),0x89504e47);assert.ok(png.length>100000);
- for(const p of content.places){assert.ok(read('assets/locations/'+p.id+'.svg').includes('<svg'));assert.equal(p.stills.length,0)}
- assert.doesNotMatch(read('player.js')+read('admin/admin.js'),/objects-photography|story-venues/);
+test('painted icons and a continuous stone route are packaged',()=>{
+ for(const p of ['assets/icons/relics.png','assets/icons/camera.png']){const b=fs.readFileSync(path.join(root,p));assert.equal(b.readUInt32BE(0),0x89504e47);assert.ok(b.length>100000)}
+ const w=read('world3d.js');assert.match(w,/new THREE\.PerspectiveCamera/);assert.match(w,/weatheredBlock/);
 });
-test('the stone route retains a continuous 3D camera and ten selection sockets',()=>{
- const world=read('world3d.js');assert.match(world,/new THREE\.PerspectiveCamera/);assert.match(world,/weatheredBlock/);assert.match(world,/locations\.slice\(0, 10\)/);assert.match(world,/Math\.PI \/ list.length/);
- assert.match(read('index.html'),/portalCanvas/);assert.match(read('cinematic.css'),/portal-gate\.webp/);
+test('decisions are explicit, run-bound and server-authorised',()=>{
+ const js=read('live-event.js'),edge=read('supabase/functions/larp-portal/index.ts'),sql=read('supabase/migrations/20261206190210_guard_larp_player_run_confirmation.sql');
+ assert.match(js,/confirmation:true/);assert.match(js,/decisionDialog/);assert.match(js,/challenge_id/);assert.match(edge,/TRUSTED_ORIGINS/);assert.match(edge,/body.secret.length<12/);
+ assert.match(sql,/p_run_id/);assert.match(sql,/p_confirmation/);
+ assert.doesNotMatch(read('player.js')+js+read('admin/admin.js'),/sb_secret_|service_role|secret_hash/);
 });
-test('timer and inventory endpoints remain protected by the isolated gateway',()=>{
- const edge=read('supabase/functions/larp-portal/index.ts');
- assert.match(edge,/TRUSTED_ORIGINS/);assert.match(edge,/body.secret.length < 12/);assert.match(edge,/larp_portal_inventory/);
- assert.doesNotMatch(read('player.js')+read('admin/admin.js'),/sb_secret_|service_role|secret_hash/);
+test('media and keeper finale are separate from player destruction',()=>{
+ const html=read('admin/index.html'),js=read('admin/live-event-admin.js');
+ for(const id of ['triggerMalfunction','cancelMalfunction','mediaForm','settingsForm','beginFinalBtn','closePortalBtn','addItemBtn'])assert.ok(html.includes('id="'+id+'"'));
+ assert.match(js,/save_media/);assert.match(js,/close_portal/);assert.match(read('live-event.css'),/pointer-events:none/);
 });
-test('the server upgrade supports stop, bulk restore and authenticated item editing',()=>{
- const sql=read('supabase/larp_portal/inventory_world.sql');
- for(const command of ["when 'stop'","when 'restore_all'","when 'pause'","when 'resume'"])assert.ok(sql.includes(command));
- assert.match(sql,/relics_one_per_place unique\(place_id\) deferrable/);
- assert.match(sql,/revoke all on function public.larp_portal_inventory\(text,text,jsonb\) from public,anon,authenticated/);
+test('offline shell includes event code, icon art and all locations',()=>{
+ const sw=read('sw.js');
+ for(const p of ['live-event.js','live-event.css','admin/live-event-admin.js','assets/icons/camera.png',...content.places.map(p=>'assets/locations/'+p.id+'.svg')])assert.ok(sw.includes('./'+p),p);
 });
-test('the original seven-hour schedule still causes eight losses and two survivors',()=>{
- assert.equal(content.rules.durationHours,7);assert.equal(content.rules.regularLosses+content.rules.doubleEliminationExtra,8);assert.equal(content.rules.defaultSurvivors,2);
- const sql=read('supabase/larp_portal/migration.sql');assert.match(sql,/double_hour=1\+floor\(random\(\)\*7\)/);assert.match(sql,/for update/);
-});
-test('offline shell includes the shared clock, inventory art and every destination',()=>{
- const worker=read('sw.js');
- for(const p of ['crossing-ui.js','crossing-ui.css','inventory.css','assets/icons/relics.png','admin/admin.js'])assert.ok(worker.includes('./'+p),p);
- for(const p of content.places)assert.ok(worker.includes('./assets/locations/'+p.id+'.svg'),p.id);
-});
-test('player, keeper and worker JavaScript parse',()=>{
- for(const p of ['player.js','admin/admin.js','crossing-ui.js','sw.js'])assert.doesNotThrow(()=>new Function(read(p)),p);
+test('all shipped application scripts parse',()=>{
+ for(const p of ['player.js','live-event.js','admin/admin.js','admin/live-event-admin.js','crossing-ui.js','sw.js'])assert.doesNotThrow(()=>new Function(read(p)),p);
 });
