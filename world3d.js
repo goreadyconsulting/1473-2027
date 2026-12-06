@@ -29,7 +29,7 @@ import * as THREE from "./vendor/three.module.js";
   const canvas = renderer.domElement;
   canvas.id = "continuousWorld3D";
   canvas.className = "continuous-world-3d";
-  canvas.setAttribute("aria-label", "Ancient bridge and seven rune stones");
+  canvas.setAttribute("aria-label", "Ancient bridge and ten destinations");
   canvas.style.touchAction = "manipulation";
 
   // Deterministic surface noise — no repeating AI-art textures.
@@ -460,9 +460,9 @@ import * as THREE from "./vendor/three.module.js";
       runeGroup.remove(node);
     }
     runeMeshes.length = 0;
-    const list = locations.slice(0, 7);
+    const list = locations.slice(0, 16);
     list.forEach((place, i) => {
-      const angle = -Math.PI / 2 + (i * 2 * Math.PI / 7);
+      const angle = -Math.PI / 2 + (i * 2 * Math.PI / list.length);
       const rad = 3.06;
       const x = Math.cos(angle) * rad;
       const y = centerY + Math.sin(angle) * rad;
@@ -470,7 +470,7 @@ import * as THREE from "./vendor/three.module.js";
       node.position.set(x, y, slabZ + .21);
       node.userData.placeId = place.id;
       const recess = new THREE.Mesh(
-        new THREE.CircleGeometry(.68, 40),
+        new THREE.CircleGeometry(.54, 32),
         new THREE.MeshStandardMaterial({
           color: 0x15272d, metalness: .2, roughness: .84,
           emissive: 0x0a2023, emissiveIntensity: .55
@@ -479,13 +479,13 @@ import * as THREE from "./vendor/three.module.js";
       recess.position.z = 0.0;
       node.add(recess);
       const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(.72, .08, 10, 40),
+        new THREE.TorusGeometry(.57, .06, 8, 32),
         goldMat
       );
       ring.position.z = .035;
       node.add(ring);
       const rune = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.07, 1.07),
+        new THREE.PlaneGeometry(.88, .88),
         new THREE.MeshBasicMaterial({
           map: runeTexture(place.rune || "ᛟ"), transparent: true,
           blending: THREE.AdditiveBlending,
@@ -495,7 +495,7 @@ import * as THREE from "./vendor/three.module.js";
       rune.position.z = .082;
       node.add(rune);
       const hit = new THREE.Mesh(
-        new THREE.CircleGeometry(.92, 32),
+        new THREE.CircleGeometry(.66, 28),
         new THREE.MeshBasicMaterial({
           visible: false, side: THREE.DoubleSide, depthWrite: false
         })
@@ -578,7 +578,7 @@ import * as THREE from "./vendor/three.module.js";
     }
     const mount = el(phase + "Stage");
     if (mount && canvas.parentElement !== mount) mount.appendChild(canvas);
-    canvas.style.pointerEvents = phase === "slab" ? "auto" : "none";
+    canvas.style.pointerEvents = "none"; // The labelled destination cards own selection.
     if (phase === "slab") goal = 1;
     else if (goal > .98) goal = 0;
     resize();
@@ -593,7 +593,7 @@ import * as THREE from "./vendor/three.module.js";
   function setLocations(places, handler) {
     if (Array.isArray(places) && places.length > 0) {
       selectRune = typeof handler === "function" ? handler : () => {};
-      const sig = places.slice(0, 7).map(p => p.id + ":" + p.rune).join("|");
+      const sig = places.slice(0, 16).map(p => p.id + ":" + p.rune).join("|");
       if (sig !== selectedSignature) {
         selectedLocations = places;
         selectedSignature = sig;

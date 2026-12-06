@@ -1,165 +1,47 @@
-# The Crossing — 1473 ⇄ 2027
+# The Crossing · 1473 / 2027
 
-An immersive, wordless, two-screen portal for Saulė's LARP. **The iPad is a magical object held by the player. A phone is the keeper's private admin terminal.**
+Player: https://goreadyconsulting.github.io/1473-2027/
+Keeper: https://goreadyconsulting.github.io/1473-2027/admin/
 
-## Open the experiences
+A purple portal and touch-driven stone walkway lead to eleven future objects. The board fits all remaining objects on an iPad or TV. Cards show painted inventory icons, locations and short descriptions; tap to read the full benefit and limitation.
 
-**Player iPad:** https://goreadyconsulting.github.io/1473-2027/
+## Live event
 
-**Organiser mobile:** https://goreadyconsulting.github.io/1473-2027/admin/
+The keeper starts an eight-hour session at **14:00 UK on 31 December**. The shared server clock reaches zero at 22:00 when started on time. Pausing freezes the main clock and active malfunction. Times shift if the start is delayed or paused.
 
-The two devices connect to one server-owned session; unlike the earlier single-browser prototype, they do not need to mirror the same screen. **The iPad display contains no instructions, titles, timers, buttons with words, controls, or organiser access.**
-
-## Continuous physically constructed world and real location photography
-
-The approved entry portal image and continuous vortex animation are unchanged.
-
-**After the player touches the portal**, the site now loads one persistent original **WebGL 3D environment** powered by locally vendored Three.js r160 (MIT). A genuine medieval stone photograph is used for both surface albedo and relief maps, with two subtle braziers illuminating the approach. A segmented stone bridge, broken parapets, floating rock formations, spatial lighting, fog and a starfield move in real camera perspective. The huge slab and seven glowing rune sockets are actual 3D meshes in that **same scene**. The camera walks right up to the slab: there is no unrelated AI illustration swapped in between the bridge and rune selector.
-
-**All seven location reels use real photographs** rather than generated fantasy illustration backgrounds. The three cinematic shots for each destination are consistent crops of a **single real photograph**. All 21 local WebP shots are cached for iPad use and the original photographers, licenses and edits are documented in [PHOTOGRAPHY_CREDITS.md](PHOTOGRAPHY_CREDITS.md).
-
-On devices without a usable WebGL context the earlier 2D view remains as a fallback. All ten relic portraits now use individually sourced photographs of the corresponding real-world objects, preserving the same wordless visual language. Their source attributions are also included in PHOTOGRAPHY_CREDITS.md. No new text or organiser controls are displayed on the player iPad. The seven-hour Supabase gameplay and separate admin phone remain unchanged.
-
-## Saulė's ten relics — updated 6 December 2026
-
-**Deployment:** the updated story settings and relic text are staged in `supabase/larp_portal/saule_ten_relics_2026_12.sql`, and the 21 matching local photo stills are staged in `supabase/larp_portal/saule_story_venue_photos.sql`. Apply both only after the GitHub Pages assets deploy; the existing seven-hour session clock is not reset.
-
-
-The portal's original fantasy-world placeholder destinations have been replaced with the seven specified 2027 locations. **The magical iPad remains completely wordless**; the full name, description and downside of each object are retained in `portal-content.json` and revealed on demand **only in the private phone organiser console**.
-
-| Destination shown only to organiser | Relic |
+| UK time | Action |
 | --- | --- |
-| Cringe 2027 Teenagers | The Talking Glass (Smartphone) |
-| LIDL Store | The Great Softness (Toilet Paper) |
-| UK Charity Shop | The Book of All Ages (History Book) |
-| Hospital Room — Dr House | The Healer's Chest (Modern Medical Kit) |
-| Airport | The Map of the Whole World (Modern World Map) |
-| Black Friday Shopping | The Thunderstick (Modern Firearm) |
-| Heavy Traffic in the Dark | The Everlasting Light (Portable LED Light) |
+| 15:00 | Destroy 1 |
+| 16:15 | Destroy 1 |
+| 17:30 | Destroy 2 |
+| 18:45 | Destroy 1 |
+| 20:00 | Destroy 2 |
+| 20:15–21:30 | Omkar appearance and negotiations, performed in person |
+| 21:40 | Final choice opens |
+| 22:00 | Countdown expires; keeper retains transfer control |
 
-Three relics were supplied **without a location**. For now they are placed **provisionally** in existing rooms rather than inventing an eighth, ninth or tenth portal: **The Lover's Protection** with the teenagers; **The Purifier's Vessel** with the hospital; **The Seeds of Plenty** at Lidl. These can be changed once Saulė assigns locations.
+Malfunctions default to 120 seconds. Players inspect an object, press DESTROY and confirm. A successful required number of destructions stabilises the portal. Failure destroys two random available objects once. The final surviving object is protected. The keeper can configure challenge duration, failure losses, event times and visual-glitch intervals.
 
-The new background reels use real photographs of a phone-absorbed group, an actual Lidl store, a UK second-hand bookshop, a generic modern hospital room, an airport terminal, Black Friday shopping and nighttime traffic. They are three coordinated shots of the same photographed scene per destination and are credited in `STORY_VENUE_CREDITS.md`. The hospital scene is a **generic hospital photo**, not a copyrighted frame from *House M.D.*
+Final selection is separate from destruction: players confirm one object, then wait. **Only the keeper's TRANSFER & CLOSE PORTAL starts the ten-second ending.** It transfers the chosen icon and fades to persistent black. Reopen final choice to change a confirmed object. Reset restarts the whole experience.
 
-**Game arithmetic:** 10 starting relics minus 7 hourly losses minus 1 extra loss at a random hour = **2 survivors**. The fixed seven-hour timing is unchanged. To end with one final relic, the keeper must **manually eliminate** one of the two survivors; the iPad's current final single-relic reveal appears when one item remains. The site does not silently add a ninth automatic loss.
+## Keeper console
 
-## Player journey
+Use the existing keeper key on a phone or separate browser. The key remains in browser session storage and is sent only to the isolated gateway. It is never included in player code or public state.
 
-1. **Continuous vortex.** The screen is entirely occupied by an original blue-violet spiral portal, inspired by the reference clip. The player taps anywhere to cross.
-2. **The space between worlds.** First-person spatial 3D stone walkway floating outside space. Tap anywhere to take each step. The camera moves in actual perspective, shakes/bobs and plays faint footsteps. Twelve steps approach the same 3D stone dial for selection.
-3. **Huge rune slab.** Seven rune sockets carved into stone, each opening a destination.
-4. **Destination reel.** A sequence of **three real photographic crops of the same physical location**. A restrained film-reel motion preserves spatial continuity, with a consistent scene rather than unrelated generated fantasy images. The player can tap to skip.
-5. **Location and relics.** The world appears behind any active relic images assigned to it. Tapping a relic brings it forward for closer viewing. Tapping the small rune orb returns to the stone slab. Text is deliberately absent.
-6. **Relic dissolution.** When a server-side elimination happens, the object appears as a ghostly image and disintegrates. At the secret double hour, two separate dissolutions play.
-7. **Final scene.** When the keeper chooses one final surviving relic, that object fills the screen, with an illuminated magic rune and no words.
+Start, pause, resume, stop, reset, recall the iPad, trigger/stabilise a malfunction, trigger a visual glitch, edit/add/remove/restore objects, and override final choice. Removed objects are recoverable through the Removed filter. Editing a location swaps its object with the destination's object.
 
-All illustrations, animations and layout files are shipped with the website. The initial entry is an animated Canvas reconstruction of the supplied colour palette and motion, **not an enlarged copy** of the 220×220 reference video.
+Glitch content can be added or edited in the console as messages or direct HTTPS image/video URLs. Video is muted. Glitches never mutate inventory and their overlay does not intercept touches. Remote media requires an available host and connection.
 
-## Keeper phone
+## Operation
 
-Use the separate `/admin/` URL and the confidential, high-entropy keeper code delivered during setup.
+Open the player on the iPad before the event and touch the portal to enable sound and screen-wake support where available. Keep the player and keeper online to synchronise decisions. The cached shell supports display after a connection loss; server commands and live overrides need connectivity. Test the actual iPad and event network in rehearsal.
 
-- Start the **seven-hour server clock** (the timer is not started by tapping the iPad).
-- Pause or resume the timer; hours and next loss remain synchronized across devices.
-- See the exact time remaining, next elimination, count of surviving relics and which randomly selected hour is the **double elimination**.
-- See ten relics, their status and the event history.
-- **RESTORE** a removed object directly. It immediately returns to the player and may be eliminated at a later hour.
-- Optionally eliminate a specific relic manually.
-- **RETURN iPAD TO PORTAL** resets only the player's visual journey, not the game clock.
-- **RESET ENTIRE SESSION** restores all ten objects and resets the seven-hour clock for a fresh performance.
+The isolated Supabase schema is larp_portal. Public state and commands use the larp-portal Edge Function. Keeper and player RPCs are service-only; the gateway validates command types, keeper authentication and explicit player confirmations bound to the current run. No database service key is shipped to browsers.
 
-The keeper code is verified only on the Supabase server against its salted hash. It is **never** placed in public HTML, JavaScript, API URL or source-control settings. The phone remembers it only for the current browser tab via `sessionStorage`.
+Canonical content: portal-content.json. Artwork: assets/icons/relics.png and assets/icons/camera.png. Eleven location symbols are in assets/locations. Legacy cached seven-location clients remain supported by the default API view; current clients request ?view=inventory.
 
-## Game rules
+Migrations are versioned in supabase/migrations. The original setup and historic data migrations in supabase/larp_portal precede these upgrades; do not rerun old destructive seeds over a live game. The deployed keeper key is unchanged.
 
-- **Seven hours (25,200 seconds).**
-- **Ten starting relics**, including The Seeds of Plenty.
-- At the completion of each of the **seven** elapsed hours, the server chooses one currently surviving item randomly and removes it.
-- At **one secretly randomized hour from 1 to 7**, a **second distinct surviving item** is also removed.
-- Seven regular losses + one extra loss = eight, leaving **two surviving relics** after seven hours if no keeper overrides occur. The organiser can eliminate one more manually for a final winner.
-- Eliminated items are selected without replacement. The last surviving object is protected against automatic and manual loss.
-- Pause freezes elapsed time and the hourly boundary.
-- If iPad Safari sleeps or the network drops, the next successful server request reconciles any missed hour boundaries **once**, transactionally.
-- Restoring a lost item makes it available for future elimination, but does not undo past hour numbers or restart the clock.
-- The server—not a JavaScript timer on the iPad—owns the game outcome.
+## Verification
 
-## Locations
-
-The seven rune sockets point to the following modern-world scenes. The full list is stored in `portal-content.json`:
-
-| Location | Relics initially found there |
-| --- | --- |
-| Cringe 2027 Teenagers | The Talking Glass; The Lover's Protection (provisional) |
-| LIDL Store | The Great Softness; The Seeds of Plenty (provisional) |
-| UK Charity Shop | The Book of All Ages |
-| Hospital Room — Dr House | The Healer's Chest; The Purifier's Vessel (provisional) |
-| Airport | The Map of the Whole World |
-| Black Friday Shopping | The Thunderstick |
-| Heavy Traffic in the Dark | The Everlasting Light |
-
-The hospital setting uses a credited generic hospital-room photograph rather than television footage. Each location reel uses three graded views from the same real photograph, and the iPad still displays no descriptive text.
-
-## Backend isolation & security
-
-Existing Supabase project `mmheljndcdhzzuobjaxz` hosts the backend in a **dedicated private database schema** `larp_portal` and one Edge Function named `larp-portal`. It does not use or overwrite any existing personal-project tables.
-
-`supabase/larp_portal/migration.sql` creates the session, place, relic, event and hashed admin credential tables plus two privileged SQL functions. All five tables have RLS enabled and **no anonymous grants/policies**. The SQL functions are executable only by the internal service role, reached through the Edge Function; browsers never receive service-role keys.
-
-The public GET operation provides only game data. Admin POST commands are checked against the strong keeper code on the server. The Edge Function accepts browser origins from this GitHub Pages domain and local development origins only.
-
-### Reset, credentials and migration
-
-The legacy local-only game data does not transfer into the new backend and is not silently overwritten at the database level. This is a distinct multiplayer-capable session. The older `app.js` and CSS remain in the repository for rollback reference; the new `index.html` loads `player.js` and `player.css`.
-
-The organiser code is created once with the backend. To rotate it, update `larp_portal.admin_auth` with a new salted hash using the Supabase console. Do **not** store the cleartext code in GitHub.
-
-## iPad/phone deployment checklist
-
-- [ ] Open the player URL on the target iPad in Safari and optionally Add to Home Screen.
-- [ ] Open the admin URL on a separate phone; enter the keeper code.
-- [ ] Verify iPad portal animation is fully edge-to-edge with **no visible text or timer**.
-- [ ] Tap portal and walk by tapping any part of the screen; check camera shake and audible, quiet footfalls.
-- [ ] Touch all seven runes, watch all 3-image location reels, and inspect their surviving objects.
-- [ ] Start the clock on the phone; check the seven-hour timer and next-loss countdown.
-- [ ] Pause, resume, restore and manually eliminate a relic; confirm the iPad reflects changes within a few seconds.
-- [ ] Use a controlled test session or short interval test in a **development copy** to rehearse double-hour losses, then restore/reset for the show.
-- [ ] Test if the iPad sleeps and reconnects: server catches up automatically.
-- [ ] Test with Airplane Mode after first online installation. Visual assets are cached, and the player retains the last online snapshot; **game changes require connectivity**.
-- [ ] Reset the session before players arrive, verify the phone remains online, and use a powered iPad for the entire seven-hour show.
-
-## Implementation
-
-- `index.html`, `player.css`, `player.js`: wordless iPad player
-- `admin/index.html`, `admin/admin.css`, `admin/admin.js`: phone keeper interface
-- `assets/reels/`: 21 original story stills (three per destination)
-- `assets/objects/`: illustrated relics
-- `supabase/larp_portal/migration.sql`: isolated data, timing and restore rules
-- `supabase/functions/larp-portal/index.ts`: authenticated API gateway
-- `sw.js`: offline shell
-- `IMPLEMENTATION_PLAN.md`: initial design and implementation contract
-- `tests/`: static, JavaScript and live read-only backend smoke checks
-
-Run local preview with `python -m http.server 8080`; use `npm test` for source checks. CI also checks the deployed Supabase endpoint without modifying session data.
-
-### Event-day limitation
-
-This is a stylized, cinematic **2.5D browser experience**, not a navigable 3D world. The realm images are original illustrations rather than photographic footage. The final show still requires hands-on iPad touch, audio and Wi-Fi rehearsal; automated tests do not guarantee physical-device performance.
-
-# Cinematic English visual revision — December 2026
-
-The entrance is retained. The continuous bridge now uses chipped polygonal paving,
-broken masonry parapets, structural supports, a joined altar landing, cast shadows,
-drifting ground mist and movement-dependent walking sway. Instancing batches the
-paving; the WebGL loop stops while the player is in a destination.
-
-The current player and keeper console use English text. Audited source replacements
-remove German packaging and Tamil road signs, replace the incorrect ancient clay
-map with complete modern English cartography, and show actual Black Friday crowds.
-Source credits are in `PHOTOGRAPHY_CREDITS.md` and `STORY_VENUE_CREDITS.md`.
-`scripts/source_english_assets.py` reproducibly builds these four replacements.
-The v11 service-worker cache refreshes installed iPads after an online visit.
-
-The game still starts with ten relics and seven destinations. Its seven-hour timer,
-random extra elimination and separate phone keeper controls are unchanged. Two
-relics survive the eight scheduled losses; the keeper can choose the final survivor.
-
+Run node --test tests/*.test.cjs. Browser QA runs tests/browser-world.cjs against a local HTTP server with a mocked API, leaving the real game untouched. It checks the portal/walkway, eleven-object layouts, confirmations, shared clocks, inventory management, malfunctions, media and manual finale. tests/backend-smoke.cjs checks the live public API and rejected commands without changing inventory.
