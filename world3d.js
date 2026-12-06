@@ -24,7 +24,8 @@ import * as THREE from "./vendor/three.module.js";
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.36;
-  renderer.shadowMap.enabled = false; // strong mobile performance
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const canvas = renderer.domElement;
   canvas.id = "continuousWorld3D";
   canvas.className = "continuous-world-3d";
@@ -92,7 +93,7 @@ import * as THREE from "./vendor/three.module.js";
   const wallMap = stoneTexture(87);
   const slabMap = stoneTexture(92);
   const groundMat = new THREE.MeshStandardMaterial({
-    map: cobbleMap, color: 0xc4bab0, roughness: .97, metalness: .0
+    map: cobbleMap, color: 0xaaa49a, roughness: .97, metalness: .0
   });
   const sideMat = new THREE.MeshStandardMaterial({
     map: wallMap, color: 0xaba69d, roughness: .99, metalness: .0, flatShading: false
@@ -144,68 +145,94 @@ import * as THREE from "./vendor/three.module.js";
       mat.needsUpdate=true;
     });
   });
-  const key = new THREE.DirectionalLight(0xb5cad7, 3.4);
-  key.position.set(-18, 26, 11);
+  const key = new THREE.DirectionalLight(0xb5cad7, 2.6);
+  key.position.set(-18, 26, -7);
+  key.target.position.set(0, 0, -28);
+  scene.add(key.target);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 2048);
+  Object.assign(key.shadow.camera, {left:-12,right:12,top:47,bottom:-47,near:.5,far:100});
+  key.shadow.normalBias = .035;
+  key.shadow.bias = -.0002;
+  key.shadow.radius = 2;
   scene.add(key);
   const fill = new THREE.DirectionalLight(0xd5a68b, .72);
   fill.position.set(14, 4, -60);
   scene.add(fill);
-  scene.add(new THREE.HemisphereLight(0xb7c5c5, 0x313036, 1.95));
-  const faceLight = new THREE.DirectionalLight(0xf5dac4, 2.1);
+  scene.add(new THREE.HemisphereLight(0xb7c5c5, 0x222329, 1.05));
+  const faceLight = new THREE.DirectionalLight(0xf5dac4, 1.25);
   faceLight.position.set(0, 14, 28);
   scene.add(faceLight);
   const altarLight = new THREE.PointLight(0x9fd7cf, 9.5, 19, 2);
   altarLight.position.set(0, 6.8, -53.2);
   scene.add(altarLight);
 
-  // The same bridge stays under the camera for all twelve steps.
-  const tileGeo = new THREE.BoxGeometry(5.05, .62, 1.58);
-  const edgeGeo = new THREE.BoxGeometry(.65, 1.05, 2.1);
-  for (let i = 0; i < 50; i++) {
-    const z = 19 - i * 1.45;
-    const tile = new THREE.Mesh(tileGeo, groundMat);
-    tile.position.set(range(-.12, .12), -.44 + range(-.04, .04), z);
-    tile.rotation.set(range(-.02, .02), range(-.016, .016), range(-.015, .015));
-    tile.scale.x = range(.965, 1.025);
-    scene.add(tile);
-    if (i % 2 === 0) {
-      for (const side of [-1, 1]) {
-        if (i % 9 === 4 || (i % 7 === 3 && side === -1)) continue; // broken parapet
-        const edge = new THREE.Mesh(edgeGeo, sideMat);
-        edge.position.set(side * 2.75, .35 + range(-.2, .16), z);
-        edge.rotation.y = range(-.03, .03);
-        edge.scale.y = range(.72, 1.35);
-        scene.add(edge);
-      }
+  // Chipped, bevelled polygon stones rather than rows of identical flat boxes.
+  // Eight instanced batches keep the full bridge practical on an iPad.
+  function weatheredBlock(width, length, depth) {
+    const outline = new THREE.Shape();
+    const corners = [[-.5,-.5],[0,-.5],[.5,-.5],[.5,0],[.5,.5],[0,.5],[-.5,.5],[-.5,0]];
+    corners.forEach(([x,y],i)=>{
+      const px=(x+range(-.045,.045))*width, py=(y+range(-.045,.045))*length;
+      i ? outline.lineTo(px,py) : outline.moveTo(px,py);
+    });
+    outline.closePath();
+    const geo=new THREE.ExtrudeGeometry(outline,{depth,steps:1,bevelEnabled:true,
+      bevelThickness:.035,bevelSize:.045,bevelSegments:2,curveSegments:1});
+    geo.rotateX(-Math.PI/2);
+    geo.translate(0,-depth,0);
+    return geo;
+  }
+  const foundation=new THREE.Mesh(new THREE.BoxGeometry(5.65,1.15,76),sideMat);
+  foundation.position.set(0,-.88,-17.5);
+  foundation.receiveShadow=true;
+  scene.add(foundation);
+  const dummy=new THREE.Object3D(),stoneTint=new THREE.Color();
+  for(let variant=0;variant<8;variant++){
+    const positions=[];
+    for(let row=0;row<94;row++)for(let col=0;col<5;col++){
+      if((row*5+col)%8===variant)positions.push([row,col]);
     }
-    if (i % 5 === 1) {
-      const joint = new THREE.Mesh(new THREE.BoxGeometry(4.8, .025, .09), edgeMat);
-      joint.position.set(0, -.09, z - .71);
-      scene.add(joint);
+    const batch=new THREE.InstancedMesh(weatheredBlock(.99,.73,.21),groundMat,positions.length);
+    positions.forEach(([row,col],i)=>{
+      dummy.position.set((col-2)*1.035+(row%2?.09:-.09)+range(-.025,.025),
+        -.055+range(-.026,.028),20-row*.8+range(-.025,.025));
+      dummy.rotation.set(range(-.027,.027),range(-.045,.045),range(-.025,.025));
+      dummy.scale.set(range(.94,1.04),range(.9,1.18),range(.94,1.04));
+      dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);
+      stoneTint.setHSL(range(.075,.115),range(.03,.09),range(.58,.86));
+      batch.setColorAt(i,stoneTint);
+    });
+    batch.castShadow=true;batch.receiveShadow=true;scene.add(batch);
+  }
+  const parapetGeo=weatheredBlock(.58,1.35,.48);
+  for(let row=0;row<53;row++)for(const side of [-1,1]){
+    const z=20-row*1.42;
+    const courses=(row%11===4||row%13===7)?1:2;
+    for(let course=0;course<courses;course++){
+      const block=new THREE.Mesh(parapetGeo,sideMat);
+      block.position.set(side*2.82+range(-.06,.06),.36+course*.45,z+range(-.06,.06));
+      block.rotation.set(range(-.035,.035),range(-.055,.055),side*range(-.035,.035));
+      block.scale.y=range(.88,1.08);block.castShadow=true;block.receiveShadow=true;
+      scene.add(block);
     }
   }
-  // A single instanced batch of irregular cobbles hides the unnatural striped
-  // repeated slab effect of flat image-based bridges.
-  const cobbleGeo = new THREE.BoxGeometry(1.61, .16, 1.26);
-  const cobbles = new THREE.InstancedMesh(cobbleGeo, groundMat, 50 * 3);
-  const cobbleDummy = new THREE.Object3D();
-  const stoneTint = new THREE.Color();
-  for(let i=0;i<50;i++){
-    for(let col=0;col<3;col++){
-      const idx=i*3+col;
-      const offset = i%2===0 ? .08 : -.08;
-      cobbleDummy.position.set(-1.67+col*1.67+offset+range(-.03,.03),
-        -.07+range(-.028,.02),19-i*1.45+range(-.035,.035));
-      cobbleDummy.rotation.set(range(-.01,.01),range(-.014,.014),range(-.012,.012));
-      cobbleDummy.scale.set(range(.95,1.03),range(.85,1.16),range(.94,1.04));
-      cobbleDummy.updateMatrix();
-      cobbles.setMatrixAt(idx,cobbleDummy.matrix);
-      stoneTint.setHSL(.088+range(-.018,.015),.07+range(0,.035),.65+range(-.1,.07));
-      cobbles.setColorAt(idx,stoneTint);
+  // The broad landing physically joins the narrow bridge to the standing stone.
+  const landing=new THREE.Mesh(new THREE.CylinderGeometry(7.2,6.6,1.5,14),sideMat);
+  landing.position.set(0,-.82,-55.8);landing.receiveShadow=true;landing.castShadow=true;scene.add(landing);
+  const landingTop=new THREE.Mesh(new THREE.CylinderGeometry(7.08,7.08,.18,14),groundMat);
+  landingTop.position.set(0,-.06,-55.8);landingTop.receiveShadow=true;scene.add(landingTop);
+  // Buttresses and ruined uprights make the bridge feel built and heavy.
+  for(let i=0;i<7;i++)for(const side of [-1,1]){
+    const support=new THREE.Mesh(new THREE.BoxGeometry(1.15,4.6,1.8),sideMat);
+    support.position.set(side*2.55,-2.7,13-i*10.7);support.rotation.z=side*.1;
+    support.castShadow=true;support.receiveShadow=true;scene.add(support);
+    if(i%2===0){
+      const pillar=new THREE.Mesh(weatheredBlock(.95,1.0,range(2.2,3.9)),sideMat);
+      pillar.position.set(side*3.55,2.8,12-i*10.7);pillar.rotation.z=side*range(.025,.065);
+      pillar.castShadow=true;pillar.receiveShadow=true;scene.add(pillar);
     }
   }
-  cobbles.instanceMatrix.needsUpdate=true;
-  scene.add(cobbles);
   // A few independent heavy monoliths anchor the world and sell its scale.
   const rockGeo = new THREE.IcosahedronGeometry(1, 2);
   const distantRocks = [];
@@ -262,6 +289,26 @@ import * as THREE from "./vendor/three.module.js";
   }
   mistPlane();
 
+  const groundMist=[];
+  const mistCanvas=document.createElement("canvas");
+  mistCanvas.width=256;mistCanvas.height=128;
+  const mistCtx=mistCanvas.getContext("2d");
+  for(let i=0;i<26;i++){
+    const x=range(30,226),y=range(38,90),r=range(22,65);
+    const haze=mistCtx.createRadialGradient(x,y,0,x,y,r);
+    haze.addColorStop(0,"rgba(144,166,174,.16)");haze.addColorStop(1,"rgba(144,166,174,0)");
+    mistCtx.fillStyle=haze;mistCtx.fillRect(0,0,256,128);
+  }
+  const mistMap=new THREE.CanvasTexture(mistCanvas);
+  for(let i=0;i<8;i++){
+    const mist=new THREE.Mesh(new THREE.PlaneGeometry(15,3.6),new THREE.MeshBasicMaterial({
+      map:mistMap,transparent:true,opacity:.23,depthWrite:false,side:THREE.DoubleSide
+    }));
+    mist.position.set(range(-2,2),.35,12-i*9.5);
+    mist.userData.origin=mist.position.x;mist.userData.phase=range(0,6.28);
+    groundMist.push(mist);scene.add(mist);
+  }
+
   // A heavy, irregular carved standing stone with REAL 3D depth (not an AI image).
   const stoneOutline = new THREE.Shape();
   stoneOutline.moveTo(-4.0, .0);
@@ -286,6 +333,8 @@ import * as THREE from "./vendor/three.module.js";
   }), darkStone);
   standingStone.position.z = -56.8;
   standingStone.rotation.y = .015;
+  standingStone.castShadow = true;
+  standingStone.receiveShadow = true;
   scene.add(standingStone);
   // Stone feet embedded in the bridge.
   for (const side of [-1, 1]) {
@@ -493,15 +542,21 @@ import * as THREE from "./vendor/three.module.js";
     progress += (goal - progress) * Math.min(1, delta * 5.4);
     bobImpulse *= Math.pow(.06, delta);
     const baseZ = 17.5 - progress * 60;
-    const bob = Math.sin(progress * 95) * .026 + bobImpulse * .13;
+    const moving=Math.min(1,Math.abs(goal-progress)*38);
+    const stride=progress*60/1.35*Math.PI*2;
+    const bob = Math.sin(stride*2)*.025*moving + bobImpulse*.035;
     camera.position.set(
-      Math.sin(progress * 18) * .043 + bobImpulse * .045,
+      Math.sin(stride)*.025*moving + bobImpulse*.02,
       1.87 + bob + .1 * progress,
       baseZ
     );
     const lookY = THREE.MathUtils.lerp(1.88, centerY - .18, THREE.MathUtils.smoothstep(progress, .63, 1));
     camera.lookAt(0, lookY, -55);
     for (const rock of distantRocks) rock.rotation.y += rock.userData.speed * delta * 50;
+    for(const mist of groundMist){
+      mist.position.x=mist.userData.origin+Math.sin(t*.00013+mist.userData.phase)*1.3;
+      mist.material.opacity=.18+Math.sin(t*.00019+mist.userData.phase)*.035;
+    }
     for(const [i,flame] of torches.entries()){
       flame.scale.y=.8+Math.sin(t*.006+i*2.8)*.11+Math.sin(t*.013+i)*.07;
       flame.position.y=flame.userData.baseY+Math.sin(t*.009+i)*.07;
@@ -516,7 +571,11 @@ import * as THREE from "./vendor/three.module.js";
   function setPhase(next) {
     phase = next === "walk" || next === "slab" ? next : "off";
     canvas.hidden = phase === "off";
-    if (phase === "off") return;
+    if (phase === "off") {
+      if(frameId)cancelAnimationFrame(frameId);
+      frameId=null;
+      return;
+    }
     const mount = el(phase + "Stage");
     if (mount && canvas.parentElement !== mount) mount.appendChild(canvas);
     canvas.style.pointerEvents = phase === "slab" ? "auto" : "none";
@@ -574,3 +633,4 @@ import * as THREE from "./vendor/three.module.js";
   window.portal3d = api;
   window.dispatchEvent(new Event("portal3dready"));
 })();
+

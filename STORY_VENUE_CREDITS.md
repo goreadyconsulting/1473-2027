@@ -11,9 +11,10 @@ All 21 stills under `assets/story-venues/` are three cinematic crops of **one li
 | UK Charity Shop | [Oxfambookshop.JPG](https://commons.wikimedia.org/wiki/File:Oxfambookshop.JPG) | Original creator and license on Commons source page. A real UK charity bookshop photograph; may be exterior |
 | Hospital Room — Dr House | [Modern hospital room with bed and sofa.jpg](https://commons.wikimedia.org/wiki/File:Modern_hospital_room_with_bed_and_sofa.jpg) | Original creator and license on Commons source page. This is **not** a `House M.D.` production still or TV screenshot |
 | Airport | [Rajiv Gandhi International Airport Departure Terminal Interior.jpg](https://commons.wikimedia.org/wiki/File:Rajiv_Gandhi_International_Airport_Departure_Terminal_Interior.jpg) | Original creator and license on Commons source page. A real airport departure terminal |
-| Black Friday Shopping | [Black Friday Shopping.jpg](https://commons.wikimedia.org/wiki/File:Black_Friday_Shopping.jpg) | Eric.Ray — [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
-| Heavy Traffic in the Dark | [Chennai traffic at night.jpg](https://commons.wikimedia.org/wiki/File:Chennai_traffic_at_night.jpg) | Original creator and license on Commons source page. Real nighttime urban traffic |
+| Black Friday Shopping | [DCUSA.Gallery10.TargetBlackFriday.Wikipedia.jpg](https://commons.wikimedia.org/wiki/File:DCUSA.Gallery10.TargetBlackFriday.Wikipedia.jpg) | Gridprop — public-domain dedication. Actual Black Friday crowds inside a Target store |
+| Heavy Traffic in the Dark | [London traffic showing as light trails (11689362676).jpg](https://commons.wikimedia.org/wiki/File:London_traffic_showing_as_light_trails_(11689362676).jpg) | Steve Slater — [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). London night traffic with English street signage |
 
 The four destination names not personally invented here are taken from Saulė's supplied brief. The last three relics do not have supplied room assignments, so `portal-content.json` explicitly records their provisional placement. Attributions for ten relic portraits are in `PHOTOGRAPHY_CREDITS.md`.
 
 For public redistribution or commercial use, review each file's current individual license and attribution conditions, especially any CC BY-SA share-alike requirements.
+

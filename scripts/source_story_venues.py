@@ -23,8 +23,8 @@ SOURCES = [
     ("emberfall", "Oxfambookshop.JPG"),
     ("glasswind", "LidlNottingham.jpg"),
     ("verdant", "Rajiv Gandhi International Airport Departure Terminal Interior.jpg"),
-    ("stormglass", "Chennai traffic at night.jpg"),
-    ("bleakwater", "Black Friday Shopping.jpg"),
+    ("stormglass", "London traffic showing as light trails (11689362676).jpg"),
+    ("bleakwater", "DCUSA.Gallery10.TargetBlackFriday.Wikipedia.jpg"),
     ("sanctum", "Modern hospital room with bed and sofa.jpg"),
     ("iron", "Group of young people texting on mobile phones. (10699648676).jpg"),
 ]
@@ -108,3 +108,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

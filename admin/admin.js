@@ -140,7 +140,7 @@
   }
   async function send(command,item_id){
     if(working||!secret)return;
-    if(command==="reset"&&!window.confirm("Reset the entire seven-hour LARP? All nine relics will return and the timer will restart from READY."))return;
+    if(command==="reset"&&!window.confirm("Reset the entire seven-hour LARP? All ten relics will return and the timer will restart from READY."))return;
     if(command==="start"&&!window.confirm("Start the seven-hour clock now? The randomly chosen double hour will be locked in."))return;
     if(command==="reset_scene"&&!window.confirm("Return the iPad to its opening portal? This does not reset the clock."))return;
     working=true;message("Applying "+command.replace("_"," ")+"…");
@@ -179,3 +179,4 @@
   if(saved)login(saved);
   else switchAuth(false);
 })();
+
