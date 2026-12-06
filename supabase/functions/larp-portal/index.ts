@@ -31,7 +31,7 @@ function serverSecrets() {
   if (!secret) throw new Error("Supabase internal secret unavailable");
   return secret;
 }
-async function rpc(name: "larp_portal_state" | "larp_portal_control", args: Record<string, string | null> = {}) {
+async function rpc(name: "larp_portal_state" | "larp_portal_control" | "larp_portal_inventory", args: Record<string, unknown> = {}) {
   const endpoint = Deno.env.get("SUPABASE_URL");
   if (!endpoint) throw new Error("Supabase URL unavailable");
   const key = serverSecrets();
@@ -57,6 +57,16 @@ async function rpc(name: "larp_portal_state" | "larp_portal_control", args: Reco
   }
   return data;
 }
+// Keep an already-open seven-door iPad usable while the new ten-door shell updates.
+function publicView(state: Record<string, unknown>, url: string) {
+  if (new URL(url).searchParams.get("view") === "inventory") return state;
+  const oldPlaces = new Set(["emberfall","glasswind","verdant","stormglass","bleakwater","sanctum","iron"]);
+  const legacyPlace: Record<string, string> = {pharmacy:"iron",outdoors:"sanctum",garden:"glasswind"};
+  return {...state,
+    places: Array.isArray(state.places) ? state.places.filter(place=>oldPlaces.has(place.id)) : [],
+    relics: Array.isArray(state.relics) ? state.relics.map(item=>({...item,place_id:legacyPlace[item.place_id]||item.place_id})) : [],
+  };
+}
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("origin");
   if (origin && !TRUSTED_ORIGINS.has(origin)) return reply(403, { ok:false, error:"Origin rejected" }, origin);
@@ -64,26 +74,32 @@ Deno.serve(async (request: Request) => {
   try {
     if (request.method === "GET") {
       const state = await rpc("larp_portal_state");
-      return reply(200, { ok: true, ...state }, origin);
+      return reply(200, { ok: true, ...publicView(state,request.url) }, origin);
     }
     if (request.method !== "POST") return reply(405,{ ok:false,error:"Method not allowed" },origin);
     const raw = await request.text();
-    if (raw.length > 4096) return reply(413,{ ok:false,error:"Request too large" },origin);
+    if (raw.length > 16000) return reply(413,{ ok:false,error:"Request too large" },origin);
     const body = JSON.parse(raw);
     if (!body || body.action !== "admin" || typeof body.secret !== "string") {
       return reply(400,{ok:false,error:"Invalid request"},origin);
     }
-    if (!/^(login|start|pause|resume|restore|eliminate|reset_scene|reset)$/.test(body.command || "")) {
+    if (!/^(login|start|pause|resume|stop|restore|restore_all|eliminate|reset_scene|reset|update_item)$/.test(body.command || "")) {
       return reply(400,{ok:false,error:"Unknown command"},origin);
     }
     if (body.secret.length < 12 || body.secret.length > 128) {
       return reply(401,{ok:false,error:"Incorrect access code"},origin);
     }
-    const state = await rpc("larp_portal_control",{
+    const isEdit = body.command === "update_item";
+    if (isEdit && (!body.patch || typeof body.patch !== "object" || Array.isArray(body.patch))) {
+      return reply(400,{ok:false,error:"Invalid inventory patch"},origin);
+    }
+    const args: Record<string, unknown> = {
       p_secret: body.secret,
-      p_command: body.command,
       p_item_id: typeof body.item_id === "string" ? body.item_id.slice(0,64) : null,
-    });
+    };
+    if (isEdit) args.p_patch = body.patch;
+    else args.p_command = body.command;
+    const state = await rpc(isEdit ? "larp_portal_inventory" : "larp_portal_control",args);
     return reply(200,{ok:true,...state},origin);
   } catch(error) {
     const status = Number((error as {code?:number}).code) || 503;
@@ -92,3 +108,4 @@ Deno.serve(async (request: Request) => {
     },origin);
   }
 });
+

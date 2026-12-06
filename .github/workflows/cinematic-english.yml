@@ -6,7 +6,6 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'world3d.js'
       - 'scripts/source_english_assets.py'
       - '.github/workflows/cinematic-english.yml'
 permissions:

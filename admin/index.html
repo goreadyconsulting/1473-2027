@@ -8,6 +8,8 @@
 <title>Portal Control · Organiser</title>
 <link rel="icon" type="image/svg+xml" href="../icon.svg">
 <link rel="stylesheet" href="./admin.css">
+<link rel="stylesheet" href="../crossing-ui.css">
+<script defer src="../crossing-ui.js"></script>
 <script defer src="./admin.js"></script>
 </head>
 <body>
@@ -49,14 +51,17 @@
         <button id="startBtn" class="btn primary" type="button">START 7-HOUR SESSION</button>
         <button id="pauseBtn" class="btn secondary" type="button">PAUSE</button>
         <button id="resumeBtn" class="btn secondary" type="button">RESUME</button>
+        <button id="stopBtn" class="btn danger-outline" type="button">STOP SESSION</button>
         <button id="resetViewBtn" class="btn outline" type="button">RETURN iPAD TO PORTAL</button>
         <button id="resetBtn" class="btn danger-outline" type="button">RESET ENTIRE SESSION</button>
       </div>
+      <p class="hint">Pause freezes the countdown. Resume continues it. Stop ends the run and keeps the current time and inventory. Reset prepares a fresh seven-hour session.</p>
     </section>
 
     <section class="relics-card">
       <div class="section-bar"><h3>TEN RELICS</h3><div id="relicCounter" class="counter">10 ACTIVE</div></div>
       <p class="hint">Every hour the portal claims one surviving relic. In one randomly chosen hour, it claims two. Restore any eliminated relic here. With ten starting relics, two survive the scheduled eight losses; manually eliminate one to select a single final relic.</p>
+      <div class="inventory-tools"><input id="itemSearch" type="search" placeholder="Search relics…" aria-label="Search relics"><select id="itemFilter" aria-label="Inventory filter"><option value="all">All items</option><option value="active">Available</option><option value="lost">Eliminated</option></select><button id="restoreAllBtn" class="btn outline" type="button">RESTORE ALL</button></div>
       <div id="relicList" class="relic-list"></div>
     </section>
 
@@ -69,5 +74,6 @@
     <footer>REMOTE KEEPER TERMINAL · LIVE SUPABASE CONNECTION</footer>
   </div>
 </div>
+<dialog id="editItemDialog" class="edit-dialog" aria-labelledby="editItemTitle"><form id="editItemForm"><div class="edit-heading"><h2 id="editItemTitle">Edit relic</h2><button id="editCancel" class="tiny-button" type="button">CANCEL</button></div><label for="editName">ITEM NAME</label><input id="editName" maxlength="120" required><label for="editLocation">LOCATION</label><select id="editLocation" required></select><p class="hint">Moving a relic swaps it with the item at the destination. Each location keeps one item.</p><label for="editDescription">DESCRIPTION / BENEFIT</label><textarea id="editDescription" rows="7" maxlength="6000" required></textarea><label for="editDrawback">DRAWBACK</label><textarea id="editDrawback" rows="4" maxlength="3000" required></textarea><p id="editFeedback" class="feedback" role="status"></p><button id="editSave" class="btn primary full" type="submit">SAVE ITEM</button></form></dialog>
 </body>
 </html>

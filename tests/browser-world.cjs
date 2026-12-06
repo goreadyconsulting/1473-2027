@@ -1,123 +1,147 @@
-/* Browser-level QA of the real iPad interaction. Playwright is only a test dependency. */
-const assert = require("node:assert/strict");
-const { chromium } = require("playwright");
-const fs = require("node:fs");
-
-const canonical=JSON.parse(fs.readFileSync("portal-content.json","utf8"));
-const runeMap={emberfall:"ᚠ",glasswind:"ᚹ",verdant:"ᛉ",stormglass:"ᚱ",bleakwater:"ᛚ",sanctum:"ᛟ",iron:"ᚨ"};
-const positions=["emberfall","glasswind","verdant","stormglass","bleakwater","sanctum","iron"];
-const places=positions.map(id=>{
-  const p=canonical.places.find(x=>x.id===id);
-  return {...p,rune:runeMap[id],
-    background:"./assets/story-venues/"+id+"-3.webp",
-    stills:[1,2,3].map(n=>"./assets/story-venues/"+id+"-"+n+".webp")};
-});
-const relics=canonical.relics.map(r=>({
-  id:r.id,place_id:r.place_id,active:true,name:r.name,
-  image:"./assets/objects-photography/"+r.id+".webp",
-  power:r.description,catch:r.downside
-}));
-
+/* End-to-end player/keeper QA. The API is mocked; no live session is started. */
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const {chromium}=require('playwright');
+const content=JSON.parse(fs.readFileSync('portal-content.json','utf8'));
+const API='https://mmheljndcdhzzuobjaxz.supabase.co/**';
 (async()=>{
- const browser=await chromium.launch({
-   headless:true,channel:"chrome",
-   args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader",
-     "--enable-webgl","--disable-dev-shm-usage","--no-sandbox"]
- });
+ const browser=await chromium.launch({headless:true,channel:'chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--enable-webgl','--disable-dev-shm-usage','--no-sandbox']});
  try{
-   const page=await browser.newPage({viewport:{width:1024,height:768},deviceScaleFactor:1,isMobile:true,hasTouch:true});
-   const errors=[];
-   page.on("pageerror",e=>errors.push(String(e)));
-   await page.route("https://mmheljndcdhzzuobjaxz.supabase.co/**",async route=>{
-     await route.fulfill({status:200,contentType:"application/json",
-       headers:{"access-control-allow-origin":"*"},
-       body:JSON.stringify({ok:true,session:{
-         run_id:"test-run",status:"ready",journey_version:1,elapsed_seconds:0,
-         duration_seconds:25200,remaining_seconds:25200,processed_hours:0
-       },places,relics,events:[]})});
-   });
-   await page.goto("http://127.0.0.1:8080/",{waitUntil:"networkidle",timeout:30000});
-   await page.waitForFunction(()=>Boolean(window.portal3d),{timeout:15000});
-   await page.waitForFunction(()=>document.querySelector("#portalStage.active"),{timeout:8000});
-   assert.equal(await page.locator("h1,main p").count(),0);
-   await page.screenshot({path:"browser-artifacts/01-approved-entrance.png"});
-   await page.touchscreen.tap(500,345);
-   await page.waitForFunction(()=>document.querySelector("#walkStage.active"),{timeout:9000});
-   await page.waitForSelector("#continuousWorld3D",{state:"visible",timeout:10000});
-   assert.equal(await page.evaluate(()=>document.querySelector("#continuousWorld3D").parentElement.id),"walkStage");
-   await page.waitForTimeout(850);
-   await page.screenshot({path:"browser-artifacts/02-actual-3d-bridge.png"});
-   for(let i=0;i<12;i++){
-     await page.touchscreen.tap(500,420);
-     await page.waitForTimeout(120);
-     if(i===5){await page.waitForTimeout(650);await page.screenshot({path:"browser-artifacts/02b-weathered-bridge-midway.png"});}
-   }
-   await page.waitForFunction(()=>document.querySelector("#slabStage.active"),{timeout:12000});
-   await page.waitForTimeout(1700);
-   assert.equal(await page.evaluate(()=>document.querySelector("#continuousWorld3D").parentElement.id),"slabStage");
-   assert.equal(await page.locator("#runeWheel button").count(),7);
-   await page.screenshot({path:"browser-artifacts/03-same-3d-rune-slab.png"});
-   const positions=await page.evaluate(()=>window.portal3d.getRuneCenters());
-   assert.equal(positions.length,7);
-   const usable=positions.filter(p=>p.x>30&&p.x<994&&p.y>30&&p.y<738);
-   assert.equal(usable.length,7,"All seven runes must be physically tappable in 1024x768");
-   const where=usable[0];
-   await page.touchscreen.tap(where.x,where.y);
-   await page.waitForFunction(()=>document.querySelector("#reelStage.active"),{timeout:9000});
-   await page.waitForTimeout(450);
-   await page.screenshot({path:"browser-artifacts/04-real-location-photo-reel.png"});
-   const pic=await page.locator("#reelImage").getAttribute("src");
-   assert.ok(pic.includes("assets/story-venues/"),"Photo reel must use real licensed imagery");
-   await page.touchscreen.tap(500,380);
-   await page.waitForTimeout(6800); // generous autoplay fallback for software-rendered CI
-   const activeStages=await page.evaluate(()=>[...document.querySelectorAll(".stage.active")].map(el=>el.id));
-   console.log("After reel tap/autoplay:",JSON.stringify(activeStages),"Page errors:",JSON.stringify(errors));
-   assert.ok(activeStages.includes("placeStage"),"Reel must enter a playable destination");
-   await page.waitForTimeout(1100); // CSS crossfade needs time before visual inspection
-   assert.ok((await page.locator("#relicGallery .relic-card").count())>=1,
-     "Each location should reveal its surviving physical object(s)");
-   assert.equal(relics.length,10);
-   const relicShot=await page.locator("#relicGallery .relic-card img").first();
-   assert.ok((await relicShot.getAttribute("src")).includes("/assets/objects-photography/"),
-     "Players should see genuine photographed objects instead of SVG sketches");
-   await relicShot.evaluate(async img=>{
-     if(!img.complete)await new Promise(resolve=>img.addEventListener("load",resolve,{once:true}));
-     if(img.naturalWidth<=0)throw Error("Real object photo failed to load");
-   });
-   await page.screenshot({path:"browser-artifacts/05-real-location-with-relic.png"});
-   // Exercise every destination and confirm the altar remains the same scene.
-   for(const place of places){
-     await page.locator('#backToStone').click();
-     await page.waitForFunction(()=>document.querySelector('#slabStage.active'));
-     await page.waitForTimeout(250);
-     const target=await page.evaluate(id=>window.portal3d.getRuneCenters().find(p=>p.id===id),place.id);
-     await page.touchscreen.tap(target.x,target.y);
-     await page.waitForFunction(()=>document.querySelector('#reelStage.active'));
-     await page.touchscreen.tap(500,380);
-     await page.waitForFunction(()=>document.querySelector('#placeStage.active'));
-     assert.ok(await page.locator('#relicGallery .relic-card').count()>=1,place.name);
-     await page.waitForTimeout(450);
-     await page.screenshot({path:'browser-artifacts/location-'+place.id+'.png'});
-   }
-   await page.locator('#backToStone').click();
-   await page.waitForFunction(()=>document.querySelector('#slabStage.active'));
-   for(const viewport of [{width:768,height:1024},{width:1920,height:1080}]){
-     await page.setViewportSize(viewport);await page.waitForTimeout(550);
-     const centers=await page.evaluate(()=>window.portal3d.getRuneCenters());
-     assert.equal(centers.filter(p=>p.x>20&&p.x<viewport.width-20&&p.y>20&&p.y<viewport.height-20).length,7,
-       'All seven runes remain visible at '+viewport.width+'x'+viewport.height);
-     await page.screenshot({path:'browser-artifacts/altar-'+viewport.width+'.png'});
-   }
-   await page.setViewportSize({width:390,height:844});
-   await page.goto('http://127.0.0.1:8080/admin/',{waitUntil:'networkidle'});
-   assert.equal(await page.locator('#loginView h2').textContent(),"THE KEEPER'S KEY");
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,
-     'Phone admin must fit without horizontal scrolling');
-   await page.screenshot({path:'browser-artifacts/admin-phone.png'});
-   assert.equal(errors.length,0,"Browser page errors: "+errors.join(" / "));
-   console.log("Browser QA passed: portal → real 3D walk → same 3D rune altar → real photo location → relic.");
- }finally{
-   await browser.close();
- }
-})().catch(e=>{console.error(e);process.exitCode=1;});
+  const context=await browser.newContext({viewport:{width:1024,height:768},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+  const errors=[],commands=[],requests=[];let online=true,run=1,journey=1,status='ready',elapsed=0,anchor=0;
+  const relics=content.relics.map(r=>({id:r.id,name:r.name,place_id:r.place_id,image:r.image,power:r.description,catch:r.downside,active:true}));
+  const places=content.places.map((p,i)=>({...p,rune:['ᚨ','ᚹ','ᚠ','ᛟ','ᛉ','ᛚ','ᚱ','ᚾ','ᛃ','ᛒ'][i]}));
+  const events=[];
+  const total=()=>Math.min(25200,elapsed+(status==='running'?(Date.now()-anchor)/1000:0));
+  const state=()=>({ok:true,session:{run_id:'test-'+run,journey_version:journey,status,remaining_seconds:25200-total(),elapsed_seconds:total(),duration_seconds:25200,processed_hours:0,next_elimination_seconds:3600-total()},places,relics,events:events.slice().reverse(),admin:{authenticated:true,bonus_hour:4}});
+  await context.route(API,async route=>{
+   if(!online){await route.abort();return}
+   const req=route.request();let code=200,result;
+   if(req.method()==='POST'){
+    const body=req.postDataJSON();
+    if(body.secret!=='integration-only-keeper-key'){code=401;result={ok:false,error:'Incorrect access code'}}
+    else{
+     const c=body.command,item=relics.find(r=>r.id===body.item_id);commands.push(c);
+     if(c==='start'){status='running';anchor=Date.now()}
+     if(c==='pause'){elapsed=total();status='paused'}
+     if(c==='resume'){status='running';anchor=Date.now()}
+     if(c==='stop'){elapsed=total();status='stopped'}
+     if(c==='reset'){status='ready';elapsed=0;run++;journey++;relics.forEach(r=>r.active=true)}
+     if(c==='reset_scene')journey++;
+     if(c==='eliminate')item.active=false;
+     if(c==='restore')item.active=true;
+     if(c==='restore_all')relics.forEach(r=>r.active=true);
+     if(c==='update_item'){
+      const other=relics.find(r=>r.place_id===body.patch.place_id);
+      if(other&&other!==item)other.place_id=item.place_id;
+      Object.assign(item,body.patch);
+     }
+     result=state();
+    }
+   }else result=state();
+   await route.fulfill({status:code,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(result)});
+  });
+  const player=await context.newPage();player.setDefaultTimeout(60000);
+  player.on('pageerror',e=>errors.push(String(e)));player.on('request',r=>requests.push(r.url()));
+  await player.goto('http://127.0.0.1:8080/',{waitUntil:'networkidle'});
+  await player.waitForFunction(()=>Boolean(window.portal3d));
+  assert.equal(await player.locator('#playerTimer').textContent(),'07:00:00');
+  await player.screenshot({path:'browser-artifacts/01-purple-portal-clock.png',timeout:60000});
+  await player.touchscreen.tap(500,350);
+  await player.waitForSelector('#walkStage.active');
+  for(let i=0;i<12;i++){
+   await player.touchscreen.tap(500,420);await player.waitForTimeout(120);
+   if(i===5)await player.screenshot({path:'browser-artifacts/02-weathered-walkway.png',timeout:60000});
+  }
+  await player.waitForSelector('#slabStage.active');
+  await player.waitForFunction(()=>document.querySelectorAll('#runeWheel .location-card').length===10);
+  await player.screenshot({path:'browser-artifacts/03-ten-destinations.png'});
+  for(const place of places){
+   await player.locator('#runeWheel [data-place-id="'+place.id+'"]').click();
+   await player.waitForSelector('#placeStage.active');
+   assert.equal(await player.locator('#relicGallery .relic-card').count(),1,place.name);
+   const expected=relics.find(r=>r.place_id===place.id);
+   assert.equal(await player.locator('#relicGallery .item-icon').getAttribute('data-item-id'),expected.id);
+   await player.locator('#relicGallery .relic-card').click();
+   await player.waitForSelector('#relicStage.active');
+   assert.equal(await player.locator('#itemDescription').textContent(),expected.power);
+   assert.equal(await player.locator('#itemDrawback').textContent(),expected.catch);
+   if(expected.id==='smartphone')await player.screenshot({path:'browser-artifacts/04-item-description.png'});
+   await player.locator('#closeRelic').click();await player.locator('#backToStone').click();
+  }
+  await player.locator('#inventoryToggle').click();
+  assert.equal(await player.locator('#inventoryGrid .inventory-slot').count(),10);
+  await player.screenshot({path:'browser-artifacts/05-game-inventory.png'});
+  await player.locator('#inventoryClose').click();
+  for(const size of [{width:768,height:1024},{width:1920,height:1080}]){
+   await player.setViewportSize(size);await player.waitForTimeout(500);
+   const cards=await player.locator('#runeWheel .location-card').first().boundingBox();assert.ok(cards.width>50);
+   assert.equal(await player.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   await player.screenshot({path:'browser-artifacts/locations-'+size.width+'.png'});
+  }
+  await player.setViewportSize({width:1024,height:768});
+  const phone=await context.newPage();phone.setDefaultTimeout(30000);await phone.setViewportSize({width:390,height:844});
+  phone.on('pageerror',e=>errors.push(String(e)));phone.on('dialog',d=>d.accept());
+  await phone.goto('http://127.0.0.1:8080/admin/',{waitUntil:'networkidle'});
+  await phone.locator('#accessCode').fill('invalid-keeper-key');await phone.locator('#loginForm button').click();
+  await phone.waitForFunction(()=>document.querySelector('#authFeedback').textContent.includes('not recognised'));
+  await phone.locator('#accessCode').fill('integration-only-keeper-key');await phone.locator('#loginForm button').click();
+  await phone.waitForSelector('#dashboard',{state:'visible'});
+  assert.equal(await phone.locator('#relicList .relic-row').count(),10);
+  assert.equal(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await phone.screenshot({path:'browser-artifacts/06-phone-control-panel.png',fullPage:true});
+  await phone.locator('#startBtn').click();
+  await phone.waitForFunction(()=>document.querySelector('#phaseBadge').textContent==='RUNNING');
+  await player.waitForFunction(()=>document.querySelector('#playerStatus').textContent==='Time is running');
+  await phone.waitForFunction(()=>document.querySelector('#sessionTimer').textContent!=='07:00:00');
+  await phone.locator('#pauseBtn').click();
+  await phone.waitForFunction(()=>document.querySelector('#phaseBadge').textContent==='PAUSED');
+  await player.waitForFunction(()=>document.querySelector('#playerStatus').textContent==='Paused');
+  const frozen=await phone.locator('#sessionTimer').textContent();await phone.waitForTimeout(1300);
+  assert.equal(await phone.locator('#sessionTimer').textContent(),frozen);
+  assert.equal(await player.locator('#playerTimer').textContent(),frozen,'Player and phone share the frozen clock');
+  await phone.locator('#resumeBtn').click();await phone.waitForFunction(()=>document.querySelector('#phaseBadge').textContent==='RUNNING');
+  await phone.locator('#stopBtn').click();await phone.waitForFunction(()=>document.querySelector('#phaseBadge').textContent==='STOPPED');
+  await player.waitForFunction(()=>document.querySelector('#playerStatus').textContent==='Session stopped');
+  assert.equal(await phone.locator('#resumeBtn').isDisabled(),true);
+  const row=id=>phone.locator('#relicList .relic-row[data-item-id="'+id+'"]');
+  await row('history').getByRole('button',{name:'ELIMINATE',exact:true}).click();
+  await player.waitForFunction(()=>document.querySelector('#inventoryCount').textContent==='9 / 10');
+  await player.locator('#inventoryToggle').click();
+  await player.locator('#inventoryGrid .inventory-slot[data-item-id="history"]').click();
+  await player.waitForFunction(()=>document.querySelector('#itemState').textContent==='ELIMINATED');
+  await player.locator('#closeRelic').click();
+  await phone.locator('#itemFilter').selectOption('lost');
+  assert.equal(await phone.locator('#relicList .relic-row').count(),1);
+  await row('history').getByRole('button',{name:'RESTORE',exact:true}).click();
+  await player.waitForFunction(()=>document.querySelector('#inventoryCount').textContent==='10 / 10');
+  await phone.locator('#itemFilter').selectOption('all');
+  await row('led').getByRole('button',{name:'ELIMINATE',exact:true}).click();
+  await phone.locator('#restoreAllBtn').click();
+  await phone.waitForFunction(()=>document.querySelector('#relicCounter').textContent==='10 / 10 SURVIVING');
+  await row('smartphone').getByRole('button',{name:'EDIT',exact:true}).click();
+  await phone.locator('#editName').fill('Talking Glass Revised');
+  await phone.locator('#editDescription').fill('A revised description entered by the keeper and visible to every player.');
+  await phone.locator('#editDrawback').fill('The keeper has updated the drawback.');
+  await phone.locator('#editLocation').selectOption('garden');
+  await phone.waitForTimeout(2800);
+  assert.equal(await phone.locator('#editName').inputValue(),'Talking Glass Revised','Polling must not overwrite an unsaved edit');
+  await phone.screenshot({path:'browser-artifacts/07-phone-inventory-editor.png',fullPage:true});
+  await phone.locator('#editSave').click();
+  await phone.waitForSelector('#editItemDialog',{state:'hidden'});
+  await player.waitForFunction(()=>document.querySelector('#inventoryGrid').textContent.includes('Talking Glass Revised'));
+  await player.locator('#runeWheel [data-place-id="garden"]').click();await player.waitForSelector('#placeStage.active');
+  await player.locator('#relicGallery .relic-card').click();
+  assert.equal(await player.locator('#itemDescription').textContent(),'A revised description entered by the keeper and visible to every player.');
+  assert.equal(new Set(relics.map(r=>r.place_id)).size,10,'Editing locations swaps items without emptying a destination');
+  assert.equal(requests.some(url=>/objects-photography|story-venues/.test(url)),false,'No stock-photo cards should load');
+  for(const command of ['start','pause','resume','stop','eliminate','restore','restore_all','update_item'])assert.ok(commands.includes(command),command);
+  await phone.locator('#resetBtn').click();
+  await player.waitForSelector('#portalStage.active');await player.waitForFunction(()=>document.querySelector('#playerTimer').textContent==='07:00:00');
+  assert.equal(await phone.locator('#sessionTimer').textContent(),'07:00:00');
+  online=false;await player.waitForFunction(()=>document.querySelector('#playerConnection').textContent.includes('OFFLINE'));
+  await player.reload({waitUntil:'domcontentloaded'});await player.waitForFunction(()=>document.querySelector('#playerTimer').textContent==='07:00:00');
+  assert.equal(errors.length,0,errors.join(' / '));
+  console.log('Browser QA passed: portal → walk → 10 locations → 10 icon items; full lore; shared clock start/pause/resume/stop; restore, bulk restore, editor, location swap, draft preservation and offline cache.');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
 
