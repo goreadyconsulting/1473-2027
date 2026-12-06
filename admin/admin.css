@@ -29,3 +29,6 @@ section.clock-card,.actions-card,.relics-card,.events-card{border:1px solid rgba
 .media-row{display:flex;align-items:center;gap:10px;border-bottom:1px solid #8c769b33;padding:12px 0;flex-wrap:wrap}.media-row p{flex:1;min-width:150px;font-size:13px;color:#d5c4dc}.item-actions{display:flex;flex-direction:column;gap:7px}.hour-marks{grid-template-columns:repeat(5,minmax(0,1fr))!important}.hour-mark{font-size:9px!important;letter-spacing:0!important}
 .edit-dialog textarea{box-sizing:border-box;width:100%}
 @media(max-width:430px){.actions-card{padding:16px}.schedule-row{grid-template-columns:minmax(90px,1fr) 55px auto}.schedule-row .tiny-button{font-size:9px;padding:8px}.relic-row{grid-template-columns:52px minmax(0,1fr) 72px}.relic-row .item-icon{width:52px}}
+
+html,body{background:#100b19}.admin-shell{background:radial-gradient(ellipse at 85% 3%,#9053ba20,transparent 35%),linear-gradient(#1d1328,#100b19 60%)}
+.eyebrow{color:#c6a3de}.sub{color:#b3a0c2}.auth-art{background:radial-gradient(ellipse,#8146a12b,transparent 70%);text-shadow:0 0 26px #bd8be0}.clock-card{background:linear-gradient(135deg,#302038,#17101f);border-color:#ad88b966}.btn.secondary{background:#34233f;border-color:#9c73b480}.btn.outline{color:#d3b6e7;border-color:#9f79b877}

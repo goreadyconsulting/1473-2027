@@ -82,6 +82,7 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
  if(process.env.CROSSING_PREVIEW)console.log('VISUAL_PREVIEW_INVENTORY='+(await player.screenshot({type:'jpeg',quality:42})).toString('base64'));
  await player.locator('.object-tile[data-item-id="camera"]').click();assert.match(await player.locator('#itemDescription').textContent(),/photographs and videos/);assert.match(await player.locator('#itemDrawback').textContent(),/battery/);
  assert.equal(await player.locator('#destroyItem').isDisabled(),true);
+ await player.waitForTimeout(900);
  if(process.env.CROSSING_PREVIEW)console.log('VISUAL_PREVIEW_ITEM='+(await player.screenshot({type:'jpeg',quality:42})).toString('base64'));
  await player.locator('#closeRelic').click();
  console.log('Tablet, portrait and TV board layouts and all eleven icons verified.');
@@ -92,7 +93,7 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
  async function destroyPlayer(id,cancel=false){
   await player.locator('.object-tile[data-item-id="'+id+'"]').click();await player.locator('#destroyItem').click();await player.waitForSelector('#decisionDialog[open]');
   if(cancel){await player.locator('#decisionCancel').click();await player.locator('#closeRelic').click();return}
-  await player.locator('#decisionConfirm').click();await player.waitForSelector('#decisionDialog:not([open])');await player.waitForSelector('#slabStage.active');await player.waitForTimeout(3400);
+  await player.locator('#decisionConfirm').click();await player.waitForSelector('#decisionDialog:not([open])',{state:'attached'});await player.waitForSelector('#slabStage.active');await player.waitForTimeout(3400);
  }
  await destroyPlayer('smartphone',true);assert.equal(active().length,11);await destroyPlayer('smartphone');assert.equal(active().length,10);
  await phone.locator('#pauseBtn').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().session.status==='paused');await sync();const paused=await player.locator('#playerTimer').textContent();await player.waitForTimeout(1200);assert.equal(await player.locator('#playerTimer').textContent(),paused);
@@ -105,20 +106,20 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
  await phone.locator('#restoreAllBtn').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().relics.every(r=>r.active));await sync();assert.equal(active().length,11);
  console.log('Shared start/pause/resume, confirmation cancellation, two-object challenge and one-time failure consequence verified.');
  await phone.locator('#itemSearch').fill('Digital Camera');await phone.locator('[data-item-id="camera"] [data-command="edit"]').click();
- await phone.locator('#editName').fill('The Keeper’s Camera');await phone.locator('#editSave').click();await phone.waitForSelector('#editItemDialog:not([open])');assert.equal(relics.find(r=>r.id==='camera').name,'The Keeper’s Camera');
+ await phone.locator('#editName').fill('The Keeper’s Camera');await phone.locator('#editSave').click();await phone.waitForSelector('#editItemDialog:not([open])',{state:'attached'});assert.equal(relics.find(r=>r.id==='camera').name,'The Keeper’s Camera');
  await phone.locator('#itemSearch').fill('');await phone.locator('#addItemBtn').click();
  for(const [id,val]of [['editName','Test Relic'],['editLocationName','Test Location'],['editSummary','A test artefact for the keeper.'],['editDescription','A strange and useful test object.'],['editDrawback','Its magic is strictly temporary.']])await phone.locator('#'+id).fill(val);
- await phone.locator('#editSave').click();await phone.waitForSelector('#editItemDialog:not([open])');assert.equal(active().length,12);
+ await phone.locator('#editSave').click();await phone.waitForSelector('#editItemDialog:not([open])',{state:'attached'});assert.equal(active().length,12);
  const custom=relics.at(-1).id;await phone.locator('[data-item-id="'+custom+'"] [data-command="archive_item"]').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().relics.length===11);
  await phone.locator('#itemFilter').selectOption('archived');await phone.locator('[data-command="restore_archived"]').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().relics.length===12);await phone.locator('#itemFilter').selectOption('all');
  await phone.locator('[data-item-id="'+custom+'"] [data-command="archive_item"]').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().relics.length===11);
  await phone.locator('#settingChallenge').fill('90');await phone.waitForTimeout(3000);assert.equal(await phone.locator('#settingChallenge').inputValue(),'90');await phone.locator('#settingsForm button[type="submit"]').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().admin.settings.malfunction_seconds===90);
- await phone.locator('#addMediaBtn').click();await phone.locator('#mediaTitle').fill('Test signal');await phone.locator('#mediaContent').fill('A glimpse of 2027.');await phone.locator('#saveMedia').click();await phone.waitForSelector('#mediaDialog:not([open])');
+ await phone.locator('#addMediaBtn').click();await phone.locator('#mediaTitle').fill('Test signal');await phone.locator('#mediaContent').fill('A glimpse of 2027.');await phone.locator('#saveMedia').click();await phone.waitForSelector('#mediaDialog:not([open])',{state:'attached'});
  await phone.locator('#manualMedia').selectOption('33333333-3333-4333-8333-333333333333');const count=active().length;await phone.locator('#triggerGlitch').click();await sync();assert.equal(active().length,count);assert.equal(await player.locator('#signalGlitch').evaluate(el=>getComputedStyle(el).pointerEvents),'none');
  await phone.locator('#stopBtn').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().session.status==='stopped');await sync();assert.equal(await player.locator('#playerStatus').textContent(),'Session stopped');
  if(process.env.CROSSING_PREVIEW){await phone.evaluate(()=>window.scrollTo(0,0));console.log('VISUAL_PREVIEW_PHONE='+(await phone.screenshot({type:'jpeg',quality:42})).toString('base64'))}
  await phone.locator('#resetBtn').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().session.status==='ready');await phone.locator('#startBtn').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().session.status==='running');
- relics.forEach(r=>r.active=r.id==='camera');await sync();player.evaluate(()=>window.CrossingPlayer.showBoard());await player.locator('.object-tile[data-item-id="camera"]').click();assert.equal(await player.locator('#destroyItem').isDisabled(),true);await player.locator('#closeRelic').click();
+ relics.forEach(r=>r.active=r.id==='camera');await sync();await player.evaluate(()=>window.CrossingPlayer.showBoard());await player.locator('.object-tile[data-item-id="camera"]').click();assert.equal(await player.locator('#destroyItem').isDisabled(),true);await player.locator('#closeRelic').click();
  await phone.locator('#beginFinalBtn').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().session.phase==='final_choice');await sync();
  await player.locator('.object-tile[data-item-id="camera"]').click();await player.locator('#chooseFinalItem').click();await player.locator('#decisionConfirm').click();await player.waitForSelector('#transferCurtain.confirmed');assert.equal(phase,'confirmed');
  await player.waitForTimeout(1000);assert.equal(phase,'confirmed');
