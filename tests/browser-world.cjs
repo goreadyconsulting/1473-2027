@@ -80,9 +80,10 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
  for(const size of [{width:1024,height:768},{width:768,height:1024},{width:1920,height:1080}]){await player.setViewportSize(size);await player.waitForTimeout(300);await boardFit()}
  await player.setViewportSize({width:1024,height:768});await player.waitForTimeout(200);
  if(process.env.CROSSING_PREVIEW)console.log('VISUAL_PREVIEW_INVENTORY='+(await player.screenshot({type:'jpeg',quality:42})).toString('base64'));
- await player.locator('.object-tile[data-item-id="camera"]').click();assert.match(await player.locator('#itemDescription').textContent(),/photographs and videos/);assert.match(await player.locator('#itemDrawback').textContent(),/battery/);
+ await player.bringToFront();await player.locator('.object-tile[data-item-id="camera"]').click();await player.waitForSelector('#relicStage.active');assert.match(await player.locator('#itemDescription').textContent(),/photographs and videos/);assert.match(await player.locator('#itemDrawback').textContent(),/battery/);
  assert.equal(await player.locator('#destroyItem').isDisabled(),true);
- await player.waitForTimeout(900);
+ await player.waitForFunction(()=>getComputedStyle(document.querySelector('#relicStage')).opacity==='1');
+ assert.equal(await player.evaluate(()=>Boolean(document.elementFromPoint(512,384)?.closest('#relicStage'))),true,'The expanded item must be visually above the board');
  if(process.env.CROSSING_PREVIEW)console.log('VISUAL_PREVIEW_ITEM='+(await player.screenshot({type:'jpeg',quality:42})).toString('base64'));
  await player.locator('#closeRelic').click();
  console.log('Tablet, portrait and TV board layouts and all eleven icons verified.');
@@ -117,7 +118,7 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
  await phone.locator('#addMediaBtn').click();await phone.locator('#mediaTitle').fill('Test signal');await phone.locator('#mediaContent').fill('A glimpse of 2027.');await phone.locator('#saveMedia').click();await phone.waitForSelector('#mediaDialog:not([open])',{state:'attached'});
  await phone.locator('#manualMedia').selectOption('33333333-3333-4333-8333-333333333333');const count=active().length;await phone.locator('#triggerGlitch').click();await sync();assert.equal(active().length,count);assert.equal(await player.locator('#signalGlitch').evaluate(el=>getComputedStyle(el).pointerEvents),'none');
  await phone.locator('#stopBtn').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().session.status==='stopped');await sync();assert.equal(await player.locator('#playerStatus').textContent(),'Session stopped');
- if(process.env.CROSSING_PREVIEW){await phone.evaluate(()=>window.scrollTo(0,0));console.log('VISUAL_PREVIEW_PHONE='+(await phone.screenshot({type:'jpeg',quality:42})).toString('base64'))}
+ if(process.env.CROSSING_PREVIEW){await phone.bringToFront();await phone.evaluate(()=>window.scrollTo(0,0));console.log('VISUAL_PREVIEW_PHONE='+(await phone.screenshot({type:'jpeg',quality:42})).toString('base64'))}
  await phone.locator('#resetBtn').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().session.status==='ready');await phone.locator('#startBtn').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().session.status==='running');
  relics.forEach(r=>r.active=r.id==='camera');await sync();await player.evaluate(()=>window.CrossingPlayer.showBoard());await player.locator('.object-tile[data-item-id="camera"]').click();assert.equal(await player.locator('#destroyItem').isDisabled(),true);await player.locator('#closeRelic').click();
  await phone.locator('#beginFinalBtn').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().session.phase==='final_choice');await sync();

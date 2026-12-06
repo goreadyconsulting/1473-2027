@@ -32,3 +32,5 @@ section.clock-card,.actions-card,.relics-card,.events-card{border:1px solid rgba
 
 html,body{background:#100b19}.admin-shell{background:radial-gradient(ellipse at 85% 3%,#9053ba20,transparent 35%),linear-gradient(#1d1328,#100b19 60%)}
 .eyebrow{color:#c6a3de}.sub{color:#b3a0c2}.auth-art{background:radial-gradient(ellipse,#8146a12b,transparent 70%);text-shadow:0 0 26px #bd8be0}.clock-card{background:linear-gradient(135deg,#302038,#17101f);border-color:#ad88b966}.btn.secondary{background:#34233f;border-color:#9c73b480}.btn.outline{color:#d3b6e7;border-color:#9f79b877}
+
+.clock-card{background:radial-gradient(ellipse at 50% -40%,#b582d832,transparent 72%),linear-gradient(135deg,#302038,#17101f)!important;border-color:#ad88b966!important}.clock-top,.clock-bottom small{color:#c6a8d5}.hour-mark{background:#281a35;border-color:#735682;color:#c4aed0}.hour-mark.done{background:#b58dcf;color:#211327;border-color:#d0b4e1}

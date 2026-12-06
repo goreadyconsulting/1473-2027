@@ -17,7 +17,7 @@
   function updateClock(){
     setLabel('playerTimer',ui.formatTime(gameClock.seconds(performance.now())));
     const status=snapshot?.session?.status||'ready';
-    setLabel('playerStatus',({ready:'Awaiting keeper',running:'Time is running',paused:'Paused',stopped:'Session stopped',ended:'Crossing complete'})[status]||status);
+    setLabel('playerStatus',({ready:'Awaiting keeper',running:'Time is running',paused:'Paused',stopped:'Session stopped',ended:'Awaiting final transfer'})[status]||status);
     setLabel('playerConnection',connectionOnline?'LIVE · SHARED CLOCK':snapshot?'OFFLINE · LAST KNOWN STATE':'CONNECTING…');
   }
   function itemTitle(item){return String(item.name).replace(/ \(.*\)$/,'');}
