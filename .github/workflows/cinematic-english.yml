@@ -1,0 +1,58 @@
+name: Verify cinematic English crossing
+on:
+  push:
+    branches: [feat/cinematic-english-crossing]
+    paths-ignore: ['assets/**']
+  pull_request:
+    branches: [main]
+    paths:
+      - 'world3d.js'
+      - 'scripts/source_english_assets.py'
+      - '.github/workflows/cinematic-english.yml'
+permissions:
+  contents: read
+jobs:
+  source-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Source the audited English-language replacements
+        if: github.event_name == 'push'
+        run: |
+          pip install pillow==11.1.0 requests==2.32.3
+          python scripts/source_english_assets.py
+      - name: Check source and existing gameplay invariants
+        run: |
+          node --input-type=module --check < world3d.js
+          npm test
+      - name: Install browser test dependency
+        run: npm install --no-save --ignore-scripts playwright@1.57.0
+      - name: Verify the player journey at tablet and TV sizes
+        run: |
+          mkdir -p browser-artifacts
+          python3 -m http.server 8080 > /tmp/larp-http.log 2>&1 &
+          node tests/browser-world.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cinematic-english-review
+          path: browser-artifacts/
+      - name: Save verified source images on the feature branch
+        if: github.event_name == 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/story-venues/ assets/objects-photography/ assets/english-sources.json
+          if ! git diff --cached --quiet; then
+            git commit -m "assets: use English packaging and accurate contemporary scenes"
+            git push origin HEAD:feat/cinematic-english-crossing
+          fi

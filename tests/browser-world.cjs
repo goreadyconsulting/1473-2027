@@ -50,6 +50,7 @@ const relics=canonical.relics.map(r=>({
    for(let i=0;i<12;i++){
      await page.touchscreen.tap(500,420);
      await page.waitForTimeout(120);
+     if(i===5){await page.waitForTimeout(650);await page.screenshot({path:"browser-artifacts/02b-weathered-bridge-midway.png"});}
    }
    await page.waitForFunction(()=>document.querySelector("#slabStage.active"),{timeout:12000});
    await page.waitForTimeout(1700);
@@ -59,7 +60,7 @@ const relics=canonical.relics.map(r=>({
    const positions=await page.evaluate(()=>window.portal3d.getRuneCenters());
    assert.equal(positions.length,7);
    const usable=positions.filter(p=>p.x>30&&p.x<994&&p.y>30&&p.y<738);
-   assert.ok(usable.length>=5,"At least five runes must be physically tappable in 1024x768");
+   assert.equal(usable.length,7,"All seven runes must be physically tappable in 1024x768");
    const where=usable[0];
    await page.touchscreen.tap(where.x,where.y);
    await page.waitForFunction(()=>document.querySelector("#reelStage.active"),{timeout:9000});
@@ -84,9 +85,39 @@ const relics=canonical.relics.map(r=>({
      if(img.naturalWidth<=0)throw Error("Real object photo failed to load");
    });
    await page.screenshot({path:"browser-artifacts/05-real-location-with-relic.png"});
+   // Exercise every destination and confirm the altar remains the same scene.
+   for(const place of places){
+     await page.locator('#backToStone').click();
+     await page.waitForFunction(()=>document.querySelector('#slabStage.active'));
+     await page.waitForTimeout(250);
+     const target=await page.evaluate(id=>window.portal3d.getRuneCenters().find(p=>p.id===id),place.id);
+     await page.touchscreen.tap(target.x,target.y);
+     await page.waitForFunction(()=>document.querySelector('#reelStage.active'));
+     await page.touchscreen.tap(500,380);
+     await page.waitForFunction(()=>document.querySelector('#placeStage.active'));
+     assert.ok(await page.locator('#relicGallery .relic-card').count()>=1,place.name);
+     await page.waitForTimeout(450);
+     await page.screenshot({path:'browser-artifacts/location-'+place.id+'.png'});
+   }
+   await page.locator('#backToStone').click();
+   await page.waitForFunction(()=>document.querySelector('#slabStage.active'));
+   for(const viewport of [{width:768,height:1024},{width:1920,height:1080}]){
+     await page.setViewportSize(viewport);await page.waitForTimeout(550);
+     const centers=await page.evaluate(()=>window.portal3d.getRuneCenters());
+     assert.equal(centers.filter(p=>p.x>20&&p.x<viewport.width-20&&p.y>20&&p.y<viewport.height-20).length,7,
+       'All seven runes remain visible at '+viewport.width+'x'+viewport.height);
+     await page.screenshot({path:'browser-artifacts/altar-'+viewport.width+'.png'});
+   }
+   await page.setViewportSize({width:390,height:844});
+   await page.goto('http://127.0.0.1:8080/admin/',{waitUntil:'networkidle'});
+   assert.equal(await page.locator('#loginView h2').textContent(),"THE KEEPER'S KEY");
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,
+     'Phone admin must fit without horizontal scrolling');
+   await page.screenshot({path:'browser-artifacts/admin-phone.png'});
    assert.equal(errors.length,0,"Browser page errors: "+errors.join(" / "));
    console.log("Browser QA passed: portal → real 3D walk → same 3D rune altar → real photo location → relic.");
  }finally{
    await browser.close();
  }
 })().catch(e=>{console.error(e);process.exitCode=1;});
+

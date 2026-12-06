@@ -16,10 +16,10 @@ SOURCES={
  "toilet":"Toilet Rolls (50845290776).jpg",
  "history":"OpenBook.jpg",
  "medical":"Standard First Aid Kit and Essential Emergency Medical Supplies 01.jpg",
- "worldmap":"Map of the world.jpg",
+ "worldmap":"World map, 2023.jpg",
  "firearm":"S&W M&P 2.0 Handgun - 9mm Pistol.jpg",
  "led":"Led-flashlight.jpg",
- "condoms":"Overview condoms of different brands.jpg",
+ "condoms":"Condom box durex.jpg",
  "filter":"Water purification unit.JPG",
  "seeds":"Vegetable Seed Packets.jpg",
 }
@@ -63,9 +63,15 @@ def process(im,file):
 def main():
  for id,name in SOURCES.items():
   photo=fetch(name);target=OUT/(id+".webp")
-  process(photo,target)
+  if id=="worldmap":
+   canvas=Image.new("RGB",(820,820),"#19252c")
+   fitted=ImageOps.contain(photo,(796,756),Image.Resampling.LANCZOS)
+   canvas.paste(fitted,((820-fitted.width)//2,(820-fitted.height)//2))
+   canvas.save(target,"WEBP",quality=90,method=6)
+  else: process(photo,target)
   print(id,name,photo.size,target.stat().st_size,flush=True)
  assert len(list(OUT.glob("*.webp")))==10
 
 if __name__=="__main__":
  main()
+

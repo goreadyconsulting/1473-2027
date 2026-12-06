@@ -144,3 +144,22 @@ Run local preview with `python -m http.server 8080`; use `npm test` for source c
 ### Event-day limitation
 
 This is a stylized, cinematic **2.5D browser experience**, not a navigable 3D world. The realm images are original illustrations rather than photographic footage. The final show still requires hands-on iPad touch, audio and Wi-Fi rehearsal; automated tests do not guarantee physical-device performance.
+
+# Cinematic English visual revision — December 2026
+
+The entrance is retained. The continuous bridge now uses chipped polygonal paving,
+broken masonry parapets, structural supports, a joined altar landing, cast shadows,
+drifting ground mist and movement-dependent walking sway. Instancing batches the
+paving; the WebGL loop stops while the player is in a destination.
+
+The current player and keeper console use English text. Audited source replacements
+remove German packaging and Tamil road signs, replace the incorrect ancient clay
+map with complete modern English cartography, and show actual Black Friday crowds.
+Source credits are in `PHOTOGRAPHY_CREDITS.md` and `STORY_VENUE_CREDITS.md`.
+`scripts/source_english_assets.py` reproducibly builds these four replacements.
+The v11 service-worker cache refreshes installed iPads after an online visit.
+
+The game still starts with ten relics and seven destinations. Its seven-hour timer,
+random extra elimination and separate phone keeper controls are unchanged. Two
+relics survive the eight scheduled losses; the keeper can choose the final survivor.
+
