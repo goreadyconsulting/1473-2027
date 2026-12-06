@@ -74,6 +74,8 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
  await player.waitForSelector('#slabStage.active');assert.equal(await player.locator('.object-tile').count(),11);
  async function sync(){await player.evaluate(()=>window.CrossingPlayer.sync());await player.waitForTimeout(250)}
  async function boardFit(){
+  const clipped=await player.locator('.object-tile').evaluateAll(els=>els.filter(el=>{const r=el.getBoundingClientRect();return[el.querySelector('strong'),el.querySelector('.object-summary')].some(c=>c.getBoundingClientRect().bottom>r.bottom-2)}).map(el=>el.dataset.itemId));
+  assert.deepEqual(clipped,[],'Every card must show its name and short description');
   const boxes=await player.locator('.object-tile').evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect();return{x:r.x,y:r.y,right:r.right,bottom:r.bottom,w:r.width,h:r.height}}));
   const v=player.viewportSize();assert.ok(boxes.every(b=>b.x>=0&&b.y>=0&&b.right<=v.width+1&&b.bottom<=v.height+1&&b.w>30&&b.h>40),JSON.stringify({v,boxes}));
  }
@@ -100,7 +102,7 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
  await phone.locator('#pauseBtn').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().session.status==='paused');await sync();const paused=await player.locator('#playerTimer').textContent();await player.waitForTimeout(1200);assert.equal(await player.locator('#playerTimer').textContent(),paused);
  await phone.locator('#resumeBtn').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().session.status==='running');
  await phone.locator('#malfunctionRequired').selectOption('2');await phone.locator('#triggerMalfunction').click();await phone.waitForFunction(()=>!!window.CrossingKeeper.getState().malfunction);await sync();
- assert.equal(await player.locator('#challengePanel').isVisible(),true);await destroyPlayer('toilet');assert.equal(malfunction.remaining,1);await destroyPlayer('history');assert.equal(malfunction,null);assert.equal(await player.locator('#challengePanel').isVisible(),false);
+ assert.equal(await player.locator('#challengePanel').isVisible(),true);await player.setViewportSize({width:768,height:1024});await player.waitForTimeout(300);await boardFit();await player.setViewportSize({width:1024,height:768});await destroyPlayer('toilet');assert.equal(malfunction.remaining,1);await destroyPlayer('history');assert.equal(malfunction,null);assert.equal(await player.locator('#challengePanel').isVisible(),false);
  await phone.waitForFunction(()=>!window.CrossingKeeper.getState().malfunction);await phone.locator('#triggerMalfunction').click();await phone.waitForFunction(()=>!!window.CrossingKeeper.getState().malfunction);
  const before=active().length;malfunction.deadline=total()-1;await sync();assert.equal(active().length,before-2);await sync();assert.equal(active().length,before-2);
  await player.waitForTimeout(7500);
