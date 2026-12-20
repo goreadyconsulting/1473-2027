@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
  const settings={duration_seconds:28800,malfunction_seconds:120,failure_losses:2,final_choice_seconds:27600,random_glitches:true,glitch_min_seconds:180,glitch_max_seconds:480,schedule:content.rules.schedule};
  const relics=content.relics.map(r=>({...r,power:r.description,catch:r.downside,active:true,archived:false}));
  const places=content.places.map(p=>({...p,rune:'◇'})),media=[{id:'11111111-1111-4111-8111-111111111111',title:'Signal fragment',kind:'message',content:'A future beyond comprehension.',duration_seconds:6,enabled:true}];
- const pairCode='ABCDEFGHIJKLMNOPQRSTUVWX';
+ const getPairCode=()=>('ABCDEFGHIJKLMNOPQRSTUV'+String(run).padStart(2,'0'));
  const total=()=>Math.min(28800,elapsed+(status==='running'?(Date.now()-anchor)/1000:0)),runId=()=> '00000000-0000-4000-8000-'+String(run).padStart(12,'0');
  const event=(kind,item_id)=>events.unshift({id:events.length+1,kind,item_id,created_at:new Date().toISOString()});
  const active=()=>relics.filter(r=>r.active&&!r.archived);
@@ -31,7 +31,7 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
     const b=req.postDataJSON();commands.push(b.command);const r=relics.find(r=>r.id===b.item_id),p=b.patch||{};
     if(b.action==='player'){
      if(!b.confirmation||b.run_id!==runId())throw Error('Confirm the current run first');
-     if(b.player_code!==pairCode){code=403;throw Error('Player access code required')}
+     if(b.player_code!==getPairCode()){code=403;throw Error('Player access code required')}
      if(!r?.active||r.archived)throw Error('Object unavailable');
      if(b.command==='destroy'){if(status!=='running'||phase!=='exploring')throw Error('Destruction is locked');destroy(r)}
      if(b.command==='choose_final'){if(phase!=='final_choice')throw Error('Selection is locked');finalId=r.id;phase='confirmed'}
@@ -63,7 +63,7 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
       case'save_settings':Object.assign(settings,p);break;
       case'save_media':{const m=media.find(x=>x.id===p.media_id);if(m)Object.assign(m,p);else media.push({...p,id:'33333333-3333-4333-8333-333333333333'});break}
      }
-     result=state(true);if(b.command==='pair_player')result.pairing_code=pairCode;
+     result=state(true);if(b.command==='pair_player')result.pairing_code=getPairCode();
     }
    }else result=state();
   }catch(e){if(code===200)code=409;result={ok:false,error:e.message}}
@@ -116,7 +116,7 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
  await phone.locator('#accessCode').fill('invalid-key-value');await phone.locator('#loginForm button').click();await phone.waitForFunction(()=>document.querySelector('#authFeedback').textContent.includes('not recognised'));
  await phone.locator('#accessCode').fill('integration-only-keeper-key');await phone.locator('#loginForm button').click();await phone.waitForSelector('#dashboard:not([hidden])');
  await phone.locator('#revealPlayerCode').click();await phone.waitForSelector('#playerAccessPanel:not([hidden])');
- assert.equal(await phone.locator('#keeperPlayerCode').inputValue(),pairCode);
+ assert.equal(await phone.locator('#keeperPlayerCode').inputValue(),getPairCode());
  await phone.screenshot({path:'browser-artifacts/04-keeper.png',fullPage:false});
  tv=await ctx.newPage({});await tv.setViewportSize({width:1920,height:1080});await tv.goto('http://127.0.0.1:8080/?display=1');await tv.waitForSelector('#boardStage.active');
  assert.equal(await tv.locator('.object-tile').count(),11);assert.equal(await tv.locator('#backToRunestone').isVisible(),false);
@@ -126,7 +126,7 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
   if(cancel){await player.locator('#decisionCancel').click();await player.locator('#closeRelic').click();return}
   if(await player.locator('#decisionPair').isVisible()){
    await player.locator('#playerPairCode').fill('wrong-code');await player.locator('#decisionConfirm').click();await player.waitForFunction(()=>document.querySelector('#decisionError').textContent.includes('Player access code'));
-   await player.locator('#playerPairCode').fill(pairCode);
+   await player.locator('#playerPairCode').fill(getPairCode());
   }
   await player.locator('#decisionConfirm').click();await player.waitForSelector('#decisionDialog:not([open])',{state:'attached'});await player.waitForSelector('#boardStage.active');await player.waitForTimeout(3400);
  }
@@ -156,7 +156,7 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
  await phone.locator('#resetBtn').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().session.status==='ready');await phone.locator('#startBtn').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().session.status==='running');
  relics.forEach(r=>r.active=r.id==='camera');await sync();await player.evaluate(()=>window.CrossingPlayer.showBoard());await player.locator('.object-tile[data-item-id="camera"]').click();assert.equal(await player.locator('#destroyItem').isDisabled(),true);await player.locator('#closeRelic').click();
  await phone.locator('#beginFinalBtn').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().session.phase==='final_choice');await sync();
- await player.locator('.object-tile[data-item-id="camera"]').click();await player.locator('#chooseFinalItem').click();await player.locator('#decisionConfirm').click();await player.waitForSelector('#transferCurtain.confirmed');assert.equal(phase,'confirmed');
+ await player.locator('.object-tile[data-item-id="camera"]').click();await player.locator('#chooseFinalItem').click();assert.equal(await player.locator('#decisionPair').isVisible(),true);await player.locator('#playerPairCode').fill(getPairCode());await player.locator('#decisionConfirm').click();await player.waitForSelector('#transferCurtain.confirmed');assert.equal(phase,'confirmed');
  await player.waitForTimeout(1000);assert.equal(phase,'confirmed');
  await phone.waitForFunction(()=>window.CrossingKeeper.getState().session.phase==='confirmed');await phone.locator('#closePortalBtn').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().session.phase==='transferring');await sync();await player.waitForSelector('#transferCurtain.transferring');
  transferStart-=11000;await sync();await player.waitForSelector('#transferCurtain.closed');assert.equal(await player.locator('#transferCurtain').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(0, 0, 0)');
