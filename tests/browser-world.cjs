@@ -76,7 +76,20 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
  await player.goto('http://127.0.0.1:8080/',{waitUntil:'networkidle'});
  await player.waitForFunction(()=>window.CrossingPlayer?.getSnapshot()?.relics.length===11);
  assert.equal(await player.locator('#playerTimer').textContent(),'08:00:00');
- await player.touchscreen.tap(500,380);for(let i=0;i<12;i++){await player.touchscreen.tap(500,420);await player.waitForTimeout(100)}
+ await player.bringToFront();
+ await player.screenshot({path:'browser-artifacts/00-portal.png'});
+ if(process.env.CROSSING_PREVIEW)console.log('VISUAL_00-PORTAL='+(await player.screenshot({type:'jpeg',quality:42})).toString('base64'));
+ await player.touchscreen.tap(500,380);await player.waitForSelector('#walkStage.active');
+ await player.waitForFunction(()=>window.portal3d?.active&&window.portal3d.getRenderStats().calls>0&&getComputedStyle(document.querySelector('#portalStage')).visibility==='hidden'&&getComputedStyle(document.querySelector('#walkStage')).opacity==='1');
+ await player.waitForTimeout(350);
+ await player.screenshot({path:'browser-artifacts/00-walkway.png'});
+ if(process.env.CROSSING_PREVIEW)console.log('VISUAL_00-WALKWAY='+(await player.screenshot({type:'jpeg',quality:42})).toString('base64'));
+ await player.mouse.move(470,380);await player.mouse.down();await player.mouse.move(635,405,{steps:8});await player.mouse.up();
+ await player.waitForFunction(()=>window.portal3d.getViewState().yaw>.3);
+ assert.equal(await player.evaluate(()=>window.portal3d.getViewState().goal),0,'Looking around must not consume a step');
+ await player.mouse.move(635,405);await player.mouse.down();await player.mouse.move(470,380,{steps:8});await player.mouse.up();
+ await player.waitForFunction(()=>Math.abs(window.portal3d.getViewState().yaw)<.1);
+ for(let i=0;i<12;i++){await player.touchscreen.tap(500,420);await player.waitForTimeout(100)}
  await player.waitForSelector('#slabStage.active');
  assert.equal(await player.locator('.stone-rune').count(),11);
  await player.waitForFunction(()=>window.portal3d?.getRuneCenters().length===11);

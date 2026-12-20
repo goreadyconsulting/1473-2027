@@ -1,5 +1,5 @@
 /* Offline player and keeper shell. Game time and commands remain server owned. */
-const CACHE="larp-crossing-v16-emoji";
+const CACHE="larp-crossing-v17-magical";
 const SHELL=[
   "./",
   "./index.html",

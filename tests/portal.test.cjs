@@ -55,3 +55,14 @@ test('static 3D shadows, batched walls and idle-only loading reduce render work'
  assert.match(p,/stopVortex/);assert.match(sw,/versionedMedia.*cache\.match/gs);
  assert.doesNotMatch(read('index.html'),/src="\.\/world3d\.js"/);
 });
+
+test('cinematic realm stays procedural and look-around is separate from walking',()=>{
+ const w=read('world3d.js'),p=read('player.js');
+ assert.match(w,/new THREE\.ShaderMaterial/);
+ assert.match(w,/islandBodies=new THREE\.InstancedMesh/);
+ assert.match(w,/function look\(dx,dy\)/);
+ assert.match(w,/phase!=="walk".*return/s);
+ assert.match(p,/paintBackdrop/);
+ assert.match(p,/if\(!p\.drag\)walk\(\)/);
+ assert.match(p,/pointercancel/);
+});

@@ -9,8 +9,8 @@ import * as THREE from "./vendor/three.module.js";
   "use strict";
   const el = id => document.getElementById(id);
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x050a12);
-  scene.fog = new THREE.FogExp2(0x09131e, 0.0085);
+  scene.background = new THREE.Color(0x0c102a);
+  scene.fog = new THREE.FogExp2(0x302957, 0.0034);
   const camera = new THREE.PerspectiveCamera(63, 1, 0.07, 650);
   camera.position.set(0, 1.85, 18);
   const renderer = new THREE.WebGLRenderer({
@@ -18,7 +18,7 @@ import * as THREE from "./vendor/three.module.js";
     alpha: false,
     powerPreference: "high-performance",
   });
-  renderer.setClearColor(0x050a12, 1);
+  renderer.setClearColor(0x0c102a, 1);
   // Resolution is capped to a practical render budget and adapts to slow frames.
   renderer.setPixelRatio(1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -118,7 +118,7 @@ import * as THREE from "./vendor/three.module.js";
   });
 
   // Keep the original generated stone textures: no downloaded picture assets.
-  const key = new THREE.DirectionalLight(0xb5cad7, 2.6);
+  const key = new THREE.DirectionalLight(0xb8c6ff, 2.6);
   key.position.set(-18, 26, -7);
   key.target.position.set(0, 0, -28);
   scene.add(key.target);
@@ -129,14 +129,14 @@ import * as THREE from "./vendor/three.module.js";
   key.shadow.bias = -.0002;
   key.shadow.radius = 2;
   scene.add(key);
-  const fill = new THREE.DirectionalLight(0xd5a68b, .72);
+  const fill = new THREE.DirectionalLight(0xb69ae9, .9);
   fill.position.set(14, 4, -60);
   scene.add(fill);
-  scene.add(new THREE.HemisphereLight(0xb7c5c5, 0x222329, 1.05));
+  scene.add(new THREE.HemisphereLight(0xb6bafa, 0x21264e, 1.17));
   const faceLight = new THREE.DirectionalLight(0xf5dac4, 1.25);
   faceLight.position.set(0, 14, 28);
   scene.add(faceLight);
-  const altarLight = new THREE.PointLight(0x9fd7cf, 9.5, 19, 2);
+  const altarLight = new THREE.PointLight(0xb3a3ff, 11.5, 19, 2);
   altarLight.position.set(0, 6.8, -53.2);
   scene.add(altarLight);
 
@@ -211,61 +211,139 @@ import * as THREE from "./vendor/three.module.js";
       pillar.castShadow=true;pillar.receiveShadow=true;scene.add(pillar);
     }
   }
-  // A few independent heavy monoliths anchor the world and sell its scale.
-  const rockGeo = new THREE.IcosahedronGeometry(1, 2);
-  const distantRocks = [];
-  for (let i = 0; i < 22; i++) {
-    const radius = range(.9, 4.5);
-    const r = new THREE.Mesh(rockGeo, sideMat);
-    const side = i % 2 ? -1 : 1;
-    r.position.set(side * range(24, 70), range(-20, 30), range(-160, -8));
-    r.scale.set(radius * range(.6, 1.5), radius * range(.4, 1.8), radius * range(.5, 1.4));
-    r.rotation.set(range(-3, 3), range(-3, 3), range(-3, 3));
-    r.userData.speed = range(-.00045, .00045);
-    distantRocks.push(r);
-    scene.add(r);
-  }
+  // A sky-dome shader: a luminous horizon, broad aurora ribbons and deep
+  // indigo zenith. No images, skybox downloads or postprocessing passes.
+  const skyDome=new THREE.Mesh(new THREE.SphereGeometry(460,32,16),
+    new THREE.ShaderMaterial({
+      side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false,toneMapped:false,
+      vertexShader:`varying vec3 vDir;void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+      fragmentShader:`
+        varying vec3 vDir;
+        void main(){
+          vec3 d=normalize(vDir);
+          float y=d.y,az=atan(d.x,-d.z);
+          vec3 c=mix(vec3(.42,.31,.59),vec3(.039,.049,.14),smoothstep(-.035,.72,y));
+          c=mix(vec3(.075,.096,.22),c,smoothstep(-.58,-.045,y));
+          float horizon=exp(-pow(abs(y+.015)*5.5,2.0));
+          c+=vec3(.13,.16,.19)*horizon;
+          float wave=.22+.13*sin(az*2.5-1.0)+.047*sin(az*7.0);
+          float ribbon=exp(-pow(abs(y-wave)*12.0,2.0))*(.48+.42*sin(az*3.5+1.1));
+          float fold=exp(-pow(abs(y-wave-.078-.04*sin(az*10.0))*20.0,2.0));
+          c+=vec3(.12,.31,.32)*ribbon+vec3(.19,.10,.31)*fold*.64;
+          float clouds=.5+.5*sin(az*7.6+y*22.0+1.5*sin(az*13.0-y*8.0));
+          c+=vec3(.075,.10,.18)*clouds*exp(-pow(abs(y+.14)*7.0,2.0));
+          gl_FragColor=vec4(c,1.0);
+        }`
+    }));
+  skyDome.renderOrder=-1000;skyDome.frustumCulled=false;scene.add(skyDome);
 
-  // Real depth in a cosmic sky, not another disconnected 2D illustration.
-  const skyPositions = new Float32Array(2200 * 3);
-  const skyColors = new Float32Array(2200 * 3);
-  for (let i = 0; i < 2200; i++) {
-    let x = range(-340, 340), y = range(-185, 240), z = range(-360, -100);
-    skyPositions[i * 3] = x;
-    skyPositions[i * 3 + 1] = y;
-    skyPositions[i * 3 + 2] = z;
-    const c = new THREE.Color().setHSL(range(.53, .66), range(.06, .25), range(.58, 1.0));
-    skyColors[i * 3] = c.r;
-    skyColors[i * 3 + 1] = c.g;
-    skyColors[i * 3 + 2] = c.b;
+  // Floating islands and ancient ruins flank the bridge at multiple distances.
+  // Like the pavers and walls, each family is drawn as a single instance batch.
+  const islands=[
+    [-13,-1,-13,5.4,9], [16,1,-25,6.1,10],[-22,3,-40,6.4,13],
+    [29,-4,-55,9,16],[-29,-4,-72,10,18],[21,5,-83,5.4,10],
+    [-46,11,-99,8,18],[51,4,-112,12,21],[-19,18,-134,6,13],
+    [32,19,-145,7,14],[-64,-3,-153,17,24],[71,-4,-182,16,28],
+    [-13,-13,-105,9,20],[13,-14,-145,9,20],
+    [-15,2,12,5,9],[18,-2,9,6,12],[-41,5,3,12,22],[46,9,-20,13,25]
+  ];
+  const islandMat=new THREE.MeshStandardMaterial({color:0x514a79,roughness:1,flatShading:true});
+  const crownMat=new THREE.MeshStandardMaterial({color:0x68668e,roughness:.96,flatShading:true});
+  const islandBodies=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,.08,1,7,2),islandMat,islands.length);
+  const islandTops=new THREE.InstancedMesh(new THREE.CylinderGeometry(.92,1,.12,7),crownMat,islands.length);
+  const facets=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),islandMat,islands.length*3);
+  const ruins=[];
+  function transform(batch,i,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){
+    dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(sx,sy,sz);
+    dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);
   }
-  const skyGeo = new THREE.BufferGeometry();
-  skyGeo.setAttribute("position", new THREE.BufferAttribute(skyPositions, 3));
-  skyGeo.setAttribute("color", new THREE.BufferAttribute(skyColors, 3));
-  scene.add(new THREE.Points(skyGeo,
-    new THREE.PointsMaterial({ size: .8, vertexColors: true,
-      transparent: true, opacity: .83, sizeAttenuation: true })));
+  islands.forEach(([x,y,z,r,depth],i)=>{
+    const angle=range(0,6.28);
+    transform(islandBodies,i,x,y-depth*.48,z,r,depth,r*.83,0,angle,0);
+    transform(islandTops,i,x,y+.08,z,r,.7,r*.83,0,angle,0);
+    for(let j=0;j<3;j++){
+      const a=angle+j*2.1;
+      transform(facets,i*3+j,x+Math.cos(a)*r*.52,y-depth*.31,z+Math.sin(a)*r*.32,r*.53,depth*.46,r*.49,range(-.3,.3),a,range(-.4,.4));
+    }
+    // Ancient archways and solitary, broken towers.
+    if(i%3!==1){
+      const h=r*.73,spacing=r*.42;
+      for(const side of [-1,1]){
+        ruins.push([x+side*spacing,y+h*.48,z,.55,h,.65,0,angle*.12,side*.045]);
+        ruins.push([x+side*spacing,y+.18,z,.92,.36,.92]);
+        ruins.push([x+side*spacing,y+h,z,.78,.34,.78]);
+      }
+      if(i%3===0)ruins.push([x,y+h+.2,z,spacing*2+.9,.52,.8,0,0,-.025]);
+      ruins.push([x+r*.21,y+r*.23,z-r*.47,.6,r*.46,.72,0,.26,-.1]);
+    }
+  });
+  scene.add(islandBodies,islandTops,facets);
+  const ruinBatch=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),crownMat,ruins.length);
+  ruins.forEach((vals,i)=>transform(ruinBatch,i,...vals));scene.add(ruinBatch);
 
-  // Distance haze is a procedural aurora-like scatter (restrained, atmospheric).
-  function mistPlane() {
-    const c = document.createElement("canvas");
-    c.width = 512; c.height = 256;
-    const ctx = c.getContext("2d");
-    const g = ctx.createRadialGradient(280, 116, 16, 256, 128, 230);
-    g.addColorStop(0, "rgba(77,119,133,.29)");
-    g.addColorStop(.44, "rgba(41,70,94,.11)");
-    g.addColorStop(1, "rgba(8,18,30,0)");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 256);
-    const t = new THREE.CanvasTexture(c);
-    const m = new THREE.MeshBasicMaterial({
-      map: t, transparent: true, opacity: .55, depthWrite: false,
-      blending: THREE.AdditiveBlending, side: THREE.DoubleSide
-    });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(250, 135), m);
-    mesh.position.set(0, 18, -130);
-    scene.add(mesh);
+  // One procedural moon texture, with softened corona and subtle crater shading.
+  const moonCanvas=document.createElement("canvas");moonCanvas.width=moonCanvas.height=256;
+  const moonCtx=moonCanvas.getContext("2d"),moonAura=moonCtx.createRadialGradient(128,128,47,128,128,128);
+  moonAura.addColorStop(0,"rgba(220,204,255,.42)");moonAura.addColorStop(.4,"rgba(173,158,244,.22)");moonAura.addColorStop(1,"rgba(154,137,242,0)");
+  moonCtx.fillStyle=moonAura;moonCtx.fillRect(0,0,256,256);
+  moonCtx.save();moonCtx.beginPath();moonCtx.arc(128,128,82,0,Math.PI*2);moonCtx.clip();
+  const lunar=moonCtx.createRadialGradient(97,89,8,177,162,138);
+  lunar.addColorStop(0,"#fff5e9");lunar.addColorStop(.5,"#e7d8fc");lunar.addColorStop(.82,"#9d93d0");lunar.addColorStop(1,"#51477f");
+  moonCtx.fillStyle=lunar;moonCtx.fillRect(0,0,256,256);
+  for(let i=0;i<21;i++){
+    const x=range(49,208),y=range(49,208),r=range(4,24),g=moonCtx.createRadialGradient(x,y,1,x,y,r);
+    g.addColorStop(0,"rgba(91,84,153,.18)");g.addColorStop(1,"rgba(91,84,153,0)");moonCtx.fillStyle=g;moonCtx.fillRect(x-r,y-r,2*r,2*r);
   }
-  mistPlane();
+  moonCtx.restore();
+  const moonTexture=new THREE.CanvasTexture(moonCanvas);moonTexture.colorSpace=THREE.SRGBColorSpace;
+  const moon=new THREE.Sprite(new THREE.SpriteMaterial({map:moonTexture,fog:false,transparent:true,depthWrite:false,toneMapped:false}));
+  moon.position.set(-57,43,-175);moon.scale.set(53,53,1);scene.add(moon);
+
+  // Distant stars wrap around the look-around field of view.
+  const skyPositions=new Float32Array(1600*3),skyColors=new Float32Array(1600*3);
+  for(let i=0;i<1600;i++){
+    const a=range(-Math.PI,Math.PI),y=range(-.14,.94),r=range(305,390),xz=Math.sqrt(1-y*y);
+    skyPositions.set([Math.cos(a)*r*xz,y*r,Math.sin(a)*r*xz],i*3);
+    const c=new THREE.Color().setHSL(range(.54,.76),range(.08,.48),range(.60,1));
+    skyColors.set([c.r,c.g,c.b],i*3);
+  }
+  const skyGeo=new THREE.BufferGeometry();
+  skyGeo.setAttribute("position",new THREE.BufferAttribute(skyPositions,3));
+  skyGeo.setAttribute("color",new THREE.BufferAttribute(skyColors,3));
+  const skyStars=new THREE.Points(skyGeo,new THREE.PointsMaterial({size:1.0,vertexColors:true,transparent:true,opacity:.82,depthWrite:false,fog:false,sizeAttenuation:true}));
+  scene.add(skyStars);
+
+  // Enchanted crystal formations and illuminated lines make the bridge itself
+  // feel magical, rather than a dark hallway. All geometry remains static.
+  const crystalMat=new THREE.MeshStandardMaterial({color:0xe3d8ff,emissive:0x6463c7,emissiveIntensity:.72,roughness:.25,metalness:.18,flatShading:true});
+  const crystalBatch=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1,0),crystalMat,36);
+  let ci=0;
+  for(const side of [-1,1])for(let i=0;i<6;i++){
+    for(let j=0;j<3;j++){
+      const h=j===0?.91:.46,x=side*(3.32+j*.23);
+      transform(crystalBatch,ci,x,.62+h*.65,14-i*11.15+j*.33,.24*h,h,.24*h,0,range(0,6.28),side*(j-1)*.19);
+      crystalBatch.setColorAt(ci++,new THREE.Color(j===0?0xc5b2ff:0x8bdef6));
+    }
+  }
+  scene.add(crystalBatch);
+  const pathLightMat=new THREE.MeshBasicMaterial({color:0x9bcefa,transparent:true,opacity:.85,toneMapped:false});
+  const pathHaloMat=new THREE.MeshBasicMaterial({color:0x8386fd,transparent:true,opacity:.23,depthWrite:false,toneMapped:false});
+  for(const side of [-1,1]){
+    const line=new THREE.Mesh(new THREE.BoxGeometry(.045,.019,73.3),pathLightMat);
+    line.position.set(side*2.46,.074,-17.2);scene.add(line);
+    const halo=new THREE.Mesh(new THREE.BoxGeometry(.19,.008,73.3),pathHaloMat);
+    halo.position.set(side*2.46,.07,-17.2);scene.add(halo);
+  }
+  // Tiny magical motes, drawn together in a single point-cloud pass.
+  const sparkCanvas=document.createElement("canvas");sparkCanvas.width=sparkCanvas.height=32;
+  const sc=sparkCanvas.getContext("2d"),sg=sc.createRadialGradient(16,16,0,16,16,16);
+  sg.addColorStop(0,"rgba(255,255,255,1)");sg.addColorStop(.24,"rgba(186,216,255,.9)");sg.addColorStop(1,"rgba(170,154,249,0)");
+  sc.fillStyle=sg;sc.fillRect(0,0,32,32);
+  const sparkPos=new Float32Array(160*3);
+  for(let i=0;i<160;i++)sparkPos.set([range(-10,10),range(-1.6,7.4),range(-64,22)],i*3);
+  const sparkGeo=new THREE.BufferGeometry();sparkGeo.setAttribute("position",new THREE.BufferAttribute(sparkPos,3));
+  const motes=new THREE.Points(sparkGeo,new THREE.PointsMaterial({map:new THREE.CanvasTexture(sparkCanvas),size:.16,transparent:true,opacity:.8,depthWrite:false,blending:THREE.AdditiveBlending}));
+  scene.add(motes);
 
   const groundMist=[];
   const mistCanvas=document.createElement("canvas");
@@ -274,7 +352,7 @@ import * as THREE from "./vendor/three.module.js";
   for(let i=0;i<26;i++){
     const x=range(30,226),y=range(38,90),r=range(22,65);
     const haze=mistCtx.createRadialGradient(x,y,0,x,y,r);
-    haze.addColorStop(0,"rgba(144,166,174,.16)");haze.addColorStop(1,"rgba(144,166,174,0)");
+    haze.addColorStop(0,"rgba(171,159,225,.16)");haze.addColorStop(1,"rgba(171,159,225,0)");
     mistCtx.fillStyle=haze;mistCtx.fillRect(0,0,256,128);
   }
   const mistMap=new THREE.CanvasTexture(mistCanvas);
@@ -314,6 +392,14 @@ import * as THREE from "./vendor/three.module.js";
   standingStone.castShadow = true;
   standingStone.receiveShadow = true;
   scene.add(standingStone);
+  // The halo is behind the stone and outside all rune raycast targets.
+  const haloMat=new THREE.MeshBasicMaterial({color:0xc7a6ff,transparent:true,opacity:.86,toneMapped:false});
+  for(const [radius,width,opacity] of [[6.25,.05,.85],[6.75,.024,.44]]){
+    const halo=new THREE.Mesh(new THREE.TorusGeometry(radius,width,6,96),haloMat.clone());
+    halo.material.opacity=opacity;halo.position.set(0,5.8,-57.35);scene.add(halo);
+  }
+  const landingRing=new THREE.Mesh(new THREE.RingGeometry(6.3,6.35,80),new THREE.MeshBasicMaterial({color:0xa8c8ff,side:THREE.DoubleSide,toneMapped:false}));
+  landingRing.rotation.x=-Math.PI/2;landingRing.position.set(0,.066,-55.8);scene.add(landingRing);
   // Stone feet embedded in the bridge.
   for (const side of [-1, 1]) {
     const stoneFoot = new THREE.Mesh(
@@ -505,6 +591,7 @@ import * as THREE from "./vendor/three.module.js";
   let lastTick = 0;
   let frameId = null;
   let bobImpulse = 0;
+  let yawTarget=0,pitchTarget=0,yawLook=0,pitchLook=0;
   let stepSerial = 0;
   let resolutionScale=1, slowFrames=0, renderWidth=0, renderHeight=0, pixelRatio=0;
   const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -524,7 +611,7 @@ import * as THREE from "./vendor/three.module.js";
     frameId=null;
     if(phase==="off"||document.hidden)return;
     frameId=requestAnimationFrame(animate);
-    const movingNow=Math.abs(goal-progress)>.0005||Math.abs(bobImpulse)>.005;
+    const movingNow=Math.abs(goal-progress)>.0005||Math.abs(bobImpulse)>.005||Math.abs(yawTarget-yawLook)>.001||Math.abs(pitchTarget-pitchLook)>.001;
     const interval=movingNow?15:32;
     if(lastTick&&t-lastTick<interval)return;
     const elapsed=lastTick?t-lastTick:16.7;
@@ -548,7 +635,12 @@ import * as THREE from "./vendor/three.module.js";
     );
     const lookY = THREE.MathUtils.lerp(1.88, centerY - .18, THREE.MathUtils.smoothstep(progress, .63, 1));
     camera.lookAt(0, lookY, -55);
-    for (const rock of distantRocks) rock.rotation.y += rock.userData.speed * delta * 50;
+    const ease=reducedMotion?1:1-Math.exp(-delta*13);
+    yawLook+=(yawTarget-yawLook)*ease;pitchLook+=(pitchTarget-pitchLook)*ease;
+    if(phase==="walk"){camera.rotateY(yawLook);camera.rotateX(pitchLook);}
+    skyDome.position.copy(camera.position);
+    if(!reducedMotion)motes.position.y=Math.sin(t*.00032)*.42;
+
     for(const mist of groundMist){
       mist.position.x=mist.userData.origin+Math.sin(t*.00013+mist.userData.phase)*1.3;
       mist.material.opacity=.18+Math.sin(t*.00019+mist.userData.phase)*.035;
@@ -575,10 +667,16 @@ import * as THREE from "./vendor/three.module.js";
     const mount = el(phase + "Stage");
     if (mount && canvas.parentElement !== mount) mount.appendChild(canvas);
     canvas.style.pointerEvents = phase === "slab" ? "auto" : "none";
-    if (phase === "slab") goal = 1;
-    else if (goal > .98) goal = 0;
+    if (phase === "slab") {goal=1;yawLook=yawTarget=pitchLook=pitchTarget=0;}
+    else if (goal > .98) {goal=0;yawLook=yawTarget=pitchLook=pitchTarget=0;}
+    camera.fov=phase==="walk"?72:63;
     resize();
     ensureLoop();
+  }
+  function look(dx,dy) {
+    if(phase!=="walk")return;
+    yawTarget=THREE.MathUtils.clamp(yawTarget+dx*.0042,-1.05,1.05);
+    pitchTarget=THREE.MathUtils.clamp(pitchTarget+dy*.003,-.33,.33);
   }
   function step(p) {
     const next = Math.max(0, Math.min(1, p));
@@ -632,7 +730,8 @@ import * as THREE from "./vendor/three.module.js";
       };
     });
   }
-  const api = { setPhase, step, setLocations, resize, getRuneCenters,
+  const api = { setPhase, step, look, setLocations, resize, getRuneCenters,
+    getViewState:()=>({yaw:yawLook,pitch:pitchLook,goal,progress}),
     getRenderStats:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,pixelRatio,shadowAutoUpdate:renderer.shadowMap.autoUpdate,parapetBlocks:parapetTransforms.length}),
     get active() { return phase !== "off"; } };
   document.body.classList.add("world3d-ready");
