@@ -87,7 +87,7 @@ function openEditor(id=null){
  $('editLocation').replaceChildren();for(const p of snapshot.places){const o=document.createElement('option');o.value=p.id;o.textContent=p.name;$('editLocation').append(o)}
  $('editLocation').value=item?.place_id||'';$('editIcon').value=item?.icon_key||item?.id||'relic';$('editFeedback').textContent='';$('editItemDialog').showModal();
 }
-$('editIcon').replaceChildren();for(const id of ['relic',...ui.items]){const o=document.createElement('option');o.value=id;o.textContent=id==='relic'?'Generic relic':ui.category(id)+' · '+id;$('editIcon').append(o)}
+$('editIcon').replaceChildren();for(const id of ['relic',...ui.items]){const o=document.createElement('option');o.value=id;o.textContent=ui.emoji(id)+' '+(id==='relic'?'Generic relic':ui.category(id)+' · '+id);$('editIcon').append(o)}
 $('loginForm').addEventListener('submit',e=>{e.preventDefault();login($('accessCode').value.trim())});
 $('logout').addEventListener('click',()=>{denied();message('')});
 for(const [id,cmd]of [['startBtn','start'],['pauseBtn','pause'],['resumeBtn','resume'],['stopBtn','stop'],['resetBtn','reset'],['resetViewBtn','reset_scene'],['restoreAllBtn','restore_all']])$(id).addEventListener('click',()=>send(cmd));

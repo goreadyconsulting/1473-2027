@@ -10,7 +10,6 @@
   <meta name="description" content="An immersive time crossing">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="preload" as="image" type="image/webp" href="./assets/cinematics/portal-gate.webp">
   <link rel="stylesheet" href="./player.css">
   <link rel="stylesheet" href="./cinematic.css">
   <link rel="stylesheet" href="./grounded-world.css">
@@ -66,16 +65,6 @@
   </section>
   <section id="boardStage" class="stage board-stage" aria-label="All remaining future objects">
     <div class="location-picker"><div class="board-heading"><button id="backToRunestone" class="game-button" type="button">← RUNESTONE</button><div><h1>Choose what survives</h1><p id="boardSummary">Eleven objects from the future.</p></div></div><div id="runeWheel" class="rune-wheel" aria-label="All remaining objects"></div></div>
-  </section>
-
-  <section id="reelStage" class="stage reel-stage" aria-label="Entering a destination">
-    <div class="reel-screen">
-      <img id="reelPhoto" class="reel-photo" alt="" draggable="false"><div id="reelImage" class="reel-symbol" hidden></div><div id="reelLocationName" class="reel-title"></div>
-      <div class="reel-grain"></div>
-      <div class="reel-flare"></div>
-      <div class="reel-edge"></div>
-      <div class="reel-vignette"></div><div id="reelProgress" class="reel-progress" aria-hidden="true"></div><button id="skipReel" class="game-button skip-reel" type="button">SKIP →</button>
-    </div>
   </section>
 
   <section id="placeStage" class="stage place-stage" aria-label="Relic chamber">

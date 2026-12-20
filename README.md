@@ -3,9 +3,9 @@
 Player: https://goreadyconsulting.github.io/1473-2027/
 Keeper: https://goreadyconsulting.github.io/1473-2027/admin/
 
-A fullscreen wordless purple portal and touch-driven, continuous 3D stone walkway lead to an interactive runestone with eleven 2027 destinations. Tap a rune to watch its photographic reel and reveal the relic. Use View All Objects / Inventory for the complete RPG board, or open the read-only [TV display](https://goreadyconsulting.github.io/1473-2027/?display=1). Mirror the player iPad for the cinematic journey. Cards show stylised inventory icons, locations, full descriptions and limitations.
+A fullscreen wordless purple portal and touch-driven, continuous 3D stone walkway lead to an interactive runestone with eleven 2027 destinations. Tap a rune to inspect its object directly: native emoji, location, lore and limitation. Use View All Objects / Inventory for the complete board. No picture reels, photographic backgrounds or separate TV mode.
 
-[Implementation plan](IMPLEMENTATION_PLAN.md) is the source of truth; [photography credits](STORY_VENUE_CREDITS.md) document the licensed location imagery. The four newly added locations use three browser reframings of a real photograph, not independently shot video.
+[Implementation plan](IMPLEMENTATION_PLAN.md) is the source of truth. Historic picture files are retained for compatibility but the current journey does not load them.
 
 ## Live event
 
@@ -30,7 +30,7 @@ Final selection is separate from destruction: players confirm one object, then w
 
 Use the existing keeper key on a phone or separate browser. The key remains in browser session storage and is sent only to the isolated gateway. It is never included in player code or public state.
 
-Before the event, use **Get player access code** in the keeper console. Open the copied paired iPad link on the player device or enter the code in its first decision confirmation. The link carries only a run-bound player bearer code, not the keeper key. Public/read-only views can inspect all available objects but cannot destroy or select without a valid code. Reset invalidates previous-run codes. The TV display has no decision controls.
+Before the event, use **Get player access code** in the keeper console. Open the copied paired iPad link on the player device or enter the code in its first decision confirmation. The link carries only a run-bound player bearer code, not the keeper key. Unpaired players can inspect all available objects but cannot destroy or select without a valid code. Reset invalidates previous-run codes.
 
 Start, pause, resume, stop, reset, recall the iPad, trigger/stabilise a malfunction, trigger a visual glitch, edit/add/remove/restore objects, and override final choice. Removed objects are recoverable through the Removed filter. Editing a location swaps its object with the destination's object.
 
@@ -42,14 +42,14 @@ Open the player on the iPad before the event and touch the portal to enable soun
 
 The isolated Supabase schema is larp_portal. Public state and commands use the larp-portal Edge Function. Keeper and player RPCs are service-only; the gateway validates command types, keeper authentication, player access code and explicit confirmations bound to the current run. The player code is derived server-side from a keyed HMAC and has 144 bits of entropy. No database service key is shipped to browsers.
 
-Canonical content: portal-content.json. Artwork: original assets/icons/relics.png and assets/icons/camera.png; the app uses the compressed WebP copies. Eleven location symbols are in assets/locations. Legacy cached seven-location clients remain supported by the default API view; current clients request ?view=inventory.
+Canonical content: portal-content.json. Icons: native emoji selected by the existing icon_key. No object picture assets are fetched. Legacy cached seven-location clients remain supported by the default API view; current clients request ?view=inventory.
 
 Migrations are versioned in supabase/migrations. The original setup and historic data migrations in supabase/larp_portal precede these upgrades; do not rerun old destructive seeds over a live game. The deployed keeper key is unchanged.
 
 ## Performance
 
-The 3D bridge uses instanced stone walls, a static shadow map, adaptive rendering resolution and reduced idle frame rate. The TV display never loads the 3D engine. Scene fades and three-shot reels are shorter, and versioned media uses cache-first delivery after the initial online load. Game timings and keeper controls remain unchanged.
+The 3D bridge uses instanced stone walls, a static shadow map, adaptive rendering resolution and reduced idle frame rate. Scene fades are short and runes open object details immediately; the procedural environment does not need photographic downloads. Game timings and keeper controls remain unchanged.
 
 ## Verification
 
-Run node --test tests/*.test.cjs. Browser QA runs tests/browser-world.cjs against a local HTTP server with a mocked API, leaving the real game untouched. It checks the portal/walkway, clickable runes, photographic reel, journey recovery, eleven-object layouts, pairing and rejected invalid code, separate TV view, confirmations, shared clocks, inventory management, malfunctions, media and manual finale. tests/backend-smoke.cjs checks the live public API and rejected commands without changing inventory.
+Run node --test tests/*.test.cjs. Browser QA runs tests/browser-world.cjs against a local HTTP server with a mocked API, leaving the real game untouched. It checks the portal/walkway, clickable runes, direct emoji object reveal, journey recovery, eleven-object layouts, pairing and rejected invalid code, confirmations, shared clocks, inventory management, malfunctions, media and manual finale. tests/backend-smoke.cjs checks the live public API and rejected commands without changing inventory.
