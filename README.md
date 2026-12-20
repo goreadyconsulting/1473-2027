@@ -3,7 +3,9 @@
 Player: https://goreadyconsulting.github.io/1473-2027/
 Keeper: https://goreadyconsulting.github.io/1473-2027/admin/
 
-A purple portal and touch-driven stone walkway lead to eleven future objects. The board fits all remaining objects on an iPad or TV. Cards show painted inventory icons, locations and short descriptions; tap to read the full benefit and limitation.
+A fullscreen wordless purple portal and touch-driven, continuous 3D stone walkway lead to an interactive runestone with eleven 2027 destinations. Tap a rune to watch its photographic reel and reveal the relic. Use View All Objects / Inventory for the complete RPG board, or open the read-only [TV display](https://goreadyconsulting.github.io/1473-2027/?display=1). Mirror the player iPad for the cinematic journey. Cards show stylised inventory icons, locations, full descriptions and limitations.
+
+[Implementation plan](IMPLEMENTATION_PLAN.md) is the source of truth; [photography credits](STORY_VENUE_CREDITS.md) document the licensed location imagery. The four newly added locations use three browser reframings of a real photograph, not independently shot video.
 
 ## Live event
 
@@ -28,15 +30,17 @@ Final selection is separate from destruction: players confirm one object, then w
 
 Use the existing keeper key on a phone or separate browser. The key remains in browser session storage and is sent only to the isolated gateway. It is never included in player code or public state.
 
+Before the event, use **Get player access code** in the keeper console. Open the copied paired iPad link on the player device or enter the code in its first decision confirmation. The link carries only a run-bound player bearer code, not the keeper key. Public/read-only views can inspect all available objects but cannot destroy or select without a valid code. Reset invalidates previous-run codes. The TV display has no decision controls.
+
 Start, pause, resume, stop, reset, recall the iPad, trigger/stabilise a malfunction, trigger a visual glitch, edit/add/remove/restore objects, and override final choice. Removed objects are recoverable through the Removed filter. Editing a location swaps its object with the destination's object.
 
 Glitch content can be added or edited in the console as messages or direct HTTPS image/video URLs. Video is muted. Glitches never mutate inventory and their overlay does not intercept touches. Remote media requires an available host and connection.
 
 ## Operation
 
-Open the player on the iPad before the event and touch the portal to enable sound and screen-wake support where available. Keep the player and keeper online to synchronise decisions. The cached shell supports display after a connection loss; server commands and live overrides need connectivity. Test the actual iPad and event network in rehearsal.
+Open the player on the iPad before the event and touch the portal to enable sound and screen-wake support where available. Keep the player and keeper online to synchronise decisions. The cached shell and saved journey support display after a connection loss and refresh; server commands and live overrides need connectivity. A pause must reach the server to halt the game clock. Test the actual iPad and event network in rehearsal.
 
-The isolated Supabase schema is larp_portal. Public state and commands use the larp-portal Edge Function. Keeper and player RPCs are service-only; the gateway validates command types, keeper authentication and explicit player confirmations bound to the current run. No database service key is shipped to browsers.
+The isolated Supabase schema is larp_portal. Public state and commands use the larp-portal Edge Function. Keeper and player RPCs are service-only; the gateway validates command types, keeper authentication, player access code and explicit confirmations bound to the current run. The player code is derived server-side from a keyed HMAC and has 144 bits of entropy. No database service key is shipped to browsers.
 
 Canonical content: portal-content.json. Artwork: assets/icons/relics.png and assets/icons/camera.png. Eleven location symbols are in assets/locations. Legacy cached seven-location clients remain supported by the default API view; current clients request ?view=inventory.
 
@@ -44,4 +48,4 @@ Migrations are versioned in supabase/migrations. The original setup and historic
 
 ## Verification
 
-Run node --test tests/*.test.cjs. Browser QA runs tests/browser-world.cjs against a local HTTP server with a mocked API, leaving the real game untouched. It checks the portal/walkway, eleven-object layouts, confirmations, shared clocks, inventory management, malfunctions, media and manual finale. tests/backend-smoke.cjs checks the live public API and rejected commands without changing inventory.
+Run node --test tests/*.test.cjs. Browser QA runs tests/browser-world.cjs against a local HTTP server with a mocked API, leaving the real game untouched. It checks the portal/walkway, clickable runes, photographic reel, journey recovery, eleven-object layouts, pairing and rejected invalid code, separate TV view, confirmations, shared clocks, inventory management, malfunctions, media and manual finale. tests/backend-smoke.cjs checks the live public API and rejected commands without changing inventory.

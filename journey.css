@@ -1,0 +1,52 @@
+/* Cinematic exploration and the independent all-object board. */
+.player-hud.immersive-hidden{display:none}
+.board-stage{background:radial-gradient(ellipse at 50% 15%,#3d2750,#120b1e 55%,#080610 100%)}
+.board-heading{width:100%;display:grid;grid-template-columns:155px 1fr 155px;align-items:start;gap:12px}
+.board-heading>div{text-align:center}.board-heading p{font:12px/1.45 system-ui;color:#c4b0d0;margin:0 0 12px}
+.board-heading .game-button{justify-self:start;min-height:38px;padding:9px 12px;font-size:10px}
+.board-stage .location-picker{background:linear-gradient(180deg,#16102199,#120d1bc4);padding-top:100px}
+.board-stage .location-picker .rune-wheel{width:min(1600px,100%)!important}
+.stone-runes{position:absolute;z-index:18;width:min(72vh,84vw);aspect-ratio:1;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+.stone-rune{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:clamp(42px,10%,72px);aspect-ratio:1;display:grid;place-items:center;background:radial-gradient(circle,#39264c,#1c1427);border:1px solid #cbb4e7;color:#f0e3ff;box-shadow:0 0 15px #a985d6;cursor:pointer;pointer-events:auto;border-radius:50%}
+.stone-rune img{width:62%;height:62%;object-fit:contain;pointer-events:none}
+.world3d-ready .stone-runes{opacity:0;pointer-events:none}
+.world3d-ready .stone-rune{pointer-events:none}
+.world3d-ready .stone-runes:focus-within{opacity:1}
+.world3d-ready .stone-rune:focus-visible{pointer-events:auto;border:2px solid #fff}
+.stone-browse{position:absolute;z-index:30;bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);box-shadow:0 12px 40px #0009}
+.slab-stage:not(.active) .continuous-world-3d{pointer-events:none}
+.reel-screen{position:absolute;inset:0;display:grid!important;place-items:center;overflow:hidden;background:#03060c!important}
+#reelPhoto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.9) contrast(1.07);transform:scale(1.04)}
+#reelPhoto.changing{animation:destinationFilm 2.1s ease-out both}
+#reelPhoto[data-shot="1"]{object-position:39% 45%;--shot-zoom:1.14}
+#reelPhoto[data-shot="2"]{object-position:65% 55%;--shot-zoom:1.08}
+@keyframes destinationFilm{0%{opacity:.35;transform:scale(calc(var(--shot-zoom,1.06) + .035));filter:blur(3px) brightness(1.15)}20%{opacity:1;filter:blur(0) brightness(.98)}100%{opacity:1;transform:scale(var(--shot-zoom,1.06));filter:blur(0) brightness(.94)}}
+.reel-screen .reel-title{position:absolute;z-index:4;bottom:11%;left:24px;right:24px;text-align:center;font:400 clamp(28px,4.5vw,56px)/1.12 Georgia,serif;letter-spacing:.06em;text-shadow:0 3px 16px #000;color:#fff2dc}
+.reel-screen .reel-vignette{display:block;z-index:2;box-shadow:inset 0 0 90px 18px #0008;background:linear-gradient(0deg,#040308d9,transparent 35%,transparent 70%,#03030a60)}
+.reel-progress{position:absolute;z-index:4;bottom:6%;left:0;right:0;text-align:center;font:16px system-ui;color:#ead5ff;letter-spacing:.2em}
+.skip-reel{position:absolute;z-index:5;right:20px;bottom:20px;min-height:40px}
+.place-background{background:linear-gradient(180deg,#0a061399,#0b0717b0),var(--place-photo,none) center/cover!important;filter:none!important}
+.place-heading{z-index:5;text-shadow:0 2px 10px #000}.place-heading p{color:#e0d3e9}
+.place-stage .place-emblem{display:none}
+.relic-card{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#decisionPair label{font:600 11px system-ui;letter-spacing:.1em;color:#d6c0e5;display:block;margin:16px 0 8px}
+#playerPairCode{width:100%;border:1px solid #b48dcb80;border-radius:3px;padding:14px 12px;color:#fff;background:#100b19;font:16px ui-monospace,monospace}
+.pair-help{font:12px/1.45 system-ui!important;color:#c8b5d4;margin-top:8px!important}
+.display-mode .object-tile{cursor:default;pointer-events:none}.display-mode #backToRunestone,.display-mode .hud-actions #inventoryToggle{display:none}
+.unstable-portal #backToRunestone,.final-choice #backToRunestone{visibility:hidden;pointer-events:none}
+.unstable-portal .board-stage .location-picker{padding-top:228px}
+.final-choice .board-stage .location-picker{padding-top:210px}
+.unstable-portal .board-heading p,.final-choice .board-heading p{margin-bottom:7px}
+@media(max-width:650px){.board-heading{grid-template-columns:1fr;gap:4px}.board-heading>div{grid-row:1}.board-heading .game-button{justify-self:center;min-height:32px}.board-stage .location-picker{padding-top:106px}.unstable-portal .board-stage .location-picker,.final-choice .board-stage .location-picker{padding-top:205px}.stone-runes{width:90vw}.reel-screen .reel-title{bottom:15%}}
+@media(prefers-reduced-motion:reduce){#reelPhoto.changing{animation:none}}
+/* Distinct but non-blocking atmospheric distortion; no rapid full-screen flashes. */
+.signal-active #world::after,.unstable-portal #world::after{
+ content:"";position:fixed;inset:0;z-index:40;pointer-events:none;
+ border:clamp(5px,1vw,15px) solid transparent;
+ box-shadow:inset 0 0 80px #9a5bc266;
+ background:repeating-linear-gradient(0deg,transparent 0 5px,#ad91f508 6px 7px);
+}
+.unstable-portal #world::after{box-shadow:inset 0 0 90px #a6386466;border-color:#b55d7b26}
+.signal-active #world::after{animation:signalEdge 1.6s ease-in-out 2}
+@keyframes signalEdge{0%,100%{opacity:.25}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.signal-active #world::after{animation:none}}

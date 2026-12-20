@@ -1,24 +1,28 @@
-# LARP Time Portal — production implementation plan
+# The Crossing · single source of truth
 
-## Goal
-Transform the current one-device app into a connected seven-hour installation: a **wordless iPad player viewport** and **authenticated phone organiser controls** at a separate URL. The portal animation references the supplied 1.6-second blue-violet spiral clip; make an original, seamless, GPU-aware Canvas rendering rather than depending on low-resolution video upscale.
+## Live experience
 
-## Screens & interactions
-1. **Idle portal:** entire iPad viewport filled by a continuously moving blue/cobalt/purple spiral. No text, menus, countdown, buttons or icons. Touch anywhere to cross.
-2. **The void:** first-person stone walkway into star-filled outside-space; tap anywhere repeatedly to walk. Each step includes slight camera shake/bob and a subtle, gesture-triggered synthesized footstep. Progressive perspective moves toward a monumental rune slab.
-3. **Runestone:** large slab with seven equally spaced touchable runes. Selecting a rune opens its destination. No explanatory overlay.
-4. **Location reel:** 3 successive animated framed images per place, film grain, cinematic push/zoom, dissolves; original illustrated images bundled offline. One scene includes a grocery-store aisle/reveal to demonstrate this requirement.
-5. **Object reveal:** local illustrated background, tappable surviving relic images. Tapping an item opens a photographic/illustrated focus view; no player-facing labels or text.
-6. **Automatic fate:** 9 starting relics; first loss after each elapsed hour; in one randomly chosen hour two die, giving 8 scheduled eliminations and 1 remaining survivor after 7 hours. The player sees only visual erasure and an atmospheric flash, never admin controls or timer.
+- 1473 ↔ 2027. Start at 14:00 UK on 31 December; eight-hour server-owned countdown. Pausing freezes both the main clock and an active malfunction, so starting late or pausing shifts subsequent wall-clock times.
+- Touch an animated, wordless purple entrance; twelve touch steps along a continuously rendered, textured and misty stone bridge with footsteps and subtle camera movement. Reach a carved 3D runestone with eleven distinct interactive destinations; a photographic fallback is available without WebGL.
+- Tap an active rune for a three-shot cinematic reel from real modern-world imagery and a location-specific relic reveal. Use View All Objects / Inventory to open the separate readable all-object RPG board. English labels, lore, benefits and limitations appear in exploration and decision screens. Destroy only after explicit confirmation.
+- Eleven items and locations are defined in portal-content.json. Use the original stylised item icons and the separate camera icon. Destruction removes the object from the board and its destination; only the keeper can restore it. Never destroy the last available object.
+- At a malfunction, bring forward the decision board with the required sacrifices and deadline. Default challenge 120 seconds, failure destroys two random available objects once, configurable. Visual glitches do not affect inventory.
+- Planned UK event cues: 15:00 / one; 16:15 / one; 17:30 / two; 18:45 / one; 20:00 / two; 20:15–21:30 / Omkar's in-person appearance; 21:40 final choice; 22:00 keeper-controlled transfer. Final selection is a distinct confirmed action; only the keeper starts the ten-second transfer and then persistent black.
+- Separate TV URL with ?display=1 for the read-only shared inventory and event cues. Mirror the iPad for the full cinematic journey.
 
-## Phone organiser
-`/admin/` mobile-first dashboard with a strong passcode (only hash stored in DB), a server-authoritative seven-hour clock, next scheduled loss, past events, alive/eliminated relics, individual **restore** controls, optional manual eliminate, pause/resume, start, reset, and remote reset of iPad scene. Admin events update the iPad within a few seconds.
+## Organiser
 
-## Backend & security
-Reuse existing Supabase project **mmheljndcdhzzuobjaxz**. Isolate everything under private schema `larp_portal` and one distinct Edge Function `larp-portal`. No table/secret exposed to anonymous clients. Server-only Postgres RPCs run all clock, randomization, elimination and restore operations transactionally. A public read endpoint returns only necessary game state. Admin write actions require a high-entropy passcode, verified server-side against a salted hash. Service keys stay in Edge Function secrets; no key in frontend. Edge Function uses CORS allow-list and JSON only. Existing project tables/functions remain untouched.
+Separate mobile-first /admin/ page, authenticated using the existing keeper key. Start/pause/resume/stop/reset, recall the player, restore/eliminate objects, add/edit/archive/recover inventory, configurable event schedule/deadlines/failure consequences, glitch library and manual triggers, override/reopen final choice and transfer. Next cue and event history keep the keeper oriented.
 
-## Clock and reconciliation
-Server elapsed time derives from database timestamp, not iPad clock. Every read catches up overdue hour boundaries in one row-locked transaction; no duplicate victims. A single random double-loss hour (1–7) is assigned when a session starts. All losses choose uniformly from active relics without replacement. Pause suspends the clock, restore reactivates specific relics, and end-of-session protects the last survivor. A scene-reset version supports mobile admin overriding iPad local exploration.
+The keeper generates a run-bound player access code or paired iPad link. It authorises decisions, not keeper commands. Public viewers can explore but cannot mutate inventory without the bearer code. Reset invalidates the previous code. The code may be copied to the designated iPad or entered in the confirmation dialog; do not distribute it publicly.
 
-## Delivery & verification
-Replace the root site with the player; add independent `/admin/`; keep old sources for rollback where possible. Add local original film stills, responsive styles and separate JavaScript modules, update service worker offline cache, wire backend and publish to GitHub Pages. Validate SQL/RPC + live Edge Function, Node static/game tests, and browser/iPad viewport screenshots where possible. Explicitly identify any device-level tests that require a physical iPad.
+## Reliability and implementation
+
+GitHub Pages serves static original HTML/CSS/JS, locally packaged Three.js, images, sounds and inventory artwork. The isolated Supabase larp_portal schema and larp-portal Edge Function remain authoritative; no service key in player code. The gateway derives a high-entropy player code using server-side HMAC and validates keeper access before revealing it. The existing run-bound database RPC validates confirmations and protects the last object.
+
+Both devices poll the shared state; server timestamps and transactions reconcile deadlines even after sleep. Player tabs persist journey position per run and scene version and ignore a stale response following a local decision. Offline cache supports last-known display; live changes require connectivity. Lost connectivity does not stop the server clock; the keeper can pause on another online device.
+
+## Release acceptance
+- Test the wordless entrance, walk, runestone, real image reel, location relic, refresh recovery, board/portrait/TV fit, iPad pairing, invalid key, confirmed sacrifices, two-object challenge and failure, keeper override, visual glitch, final transfer and reset.
+- Use the mocked automated browser rehearsal, then verify deployed player/keeper and harmless live gateway checks without beginning or resetting the production game.
+- Rehearse on the actual physical iPad, TV and venue network before 31 December. The software tests cannot certify physical WebKit/WebGL, AirPlay, screen wake or venue Wi-Fi.

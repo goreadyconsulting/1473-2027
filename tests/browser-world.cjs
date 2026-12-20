@@ -2,14 +2,16 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('portal-content.json','utf8'));
 (async()=>{
- const browser=await chromium.launch({headless:true,channel:'chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--no-sandbox']});
- let player,phone;
+ fs.mkdirSync('browser-artifacts',{recursive:true});
+ const browser=await chromium.launch({headless:true,...(process.env.CROSSING_CHROMIUM?{executablePath:process.env.CROSSING_CHROMIUM}:{channel:'chrome'}),args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--no-sandbox']});
+ let player,phone,tv;
  try{
  const ctx=await browser.newContext({viewport:{width:1024,height:768},deviceScaleFactor:1,isMobile:true,hasTouch:true});
  const errors=[],commands=[],events=[];let online=true,run=1,journey=1,status='ready',phase='exploring',finalId=null,elapsed=0,anchor=Date.now(),malfunction=null,glitch=null,transferStart=0;
  const settings={duration_seconds:28800,malfunction_seconds:120,failure_losses:2,final_choice_seconds:27600,random_glitches:true,glitch_min_seconds:180,glitch_max_seconds:480,schedule:content.rules.schedule};
  const relics=content.relics.map(r=>({...r,power:r.description,catch:r.downside,active:true,archived:false}));
  const places=content.places.map(p=>({...p,rune:'◇'})),media=[{id:'11111111-1111-4111-8111-111111111111',title:'Signal fragment',kind:'message',content:'A future beyond comprehension.',duration_seconds:6,enabled:true}];
+ const pairCode='ABCDEFGHIJKLMNOPQRSTUVWX';
  const total=()=>Math.min(28800,elapsed+(status==='running'?(Date.now()-anchor)/1000:0)),runId=()=> '00000000-0000-4000-8000-'+String(run).padStart(12,'0');
  const event=(kind,item_id)=>events.unshift({id:events.length+1,kind,item_id,created_at:new Date().toISOString()});
  const active=()=>relics.filter(r=>r.active&&!r.archived);
@@ -29,6 +31,7 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
     const b=req.postDataJSON();commands.push(b.command);const r=relics.find(r=>r.id===b.item_id),p=b.patch||{};
     if(b.action==='player'){
      if(!b.confirmation||b.run_id!==runId())throw Error('Confirm the current run first');
+     if(b.player_code!==pairCode){code=403;throw Error('Player access code required')}
      if(!r?.active||r.archived)throw Error('Object unavailable');
      if(b.command==='destroy'){if(status!=='running'||phase!=='exploring')throw Error('Destruction is locked');destroy(r)}
      if(b.command==='choose_final'){if(phase!=='final_choice')throw Error('Selection is locked');finalId=r.id;phase='confirmed'}
@@ -37,6 +40,7 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
      if(b.secret!=='integration-only-keeper-key'){code=401;throw Error('Incorrect access code')}
      switch(b.command){
       case'login':break;
+      case'pair_player':break;
       case'start':status='running';anchor=Date.now();break;
       case'pause':elapsed=total();status='paused';break;
       case'resume':status='running';anchor=Date.now();break;
@@ -59,7 +63,7 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
       case'save_settings':Object.assign(settings,p);break;
       case'save_media':{const m=media.find(x=>x.id===p.media_id);if(m)Object.assign(m,p);else media.push({...p,id:'33333333-3333-4333-8333-333333333333'});break}
      }
-     result=state(true);
+     result=state(true);if(b.command==='pair_player')result.pairing_code=pairCode;
     }
    }else result=state();
   }catch(e){if(code===200)code=409;result={ok:false,error:e.message}}
@@ -71,7 +75,26 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
  await player.waitForFunction(()=>window.CrossingPlayer?.getSnapshot()?.relics.length===11);
  assert.equal(await player.locator('#playerTimer').textContent(),'08:00:00');
  await player.touchscreen.tap(500,380);for(let i=0;i<12;i++){await player.touchscreen.tap(500,420);await player.waitForTimeout(100)}
- await player.waitForSelector('#slabStage.active');assert.equal(await player.locator('.object-tile').count(),11);
+ await player.waitForSelector('#slabStage.active');
+ assert.equal(await player.locator('.stone-rune').count(),11);
+ await player.waitForFunction(()=>window.portal3d?.getRuneCenters().length===11);
+ await player.waitForTimeout(1400);
+ await player.screenshot({path:'browser-artifacts/01-runestone.png'});
+ const centers=await player.evaluate(()=>window.portal3d.getRuneCenters());
+ assert.ok(centers.every(p=>p.x>0&&p.x<1024&&p.y>0&&p.y<768),JSON.stringify(centers));
+ const first=centers.find(p=>p.id==='glasswind');await player.touchscreen.tap(first.x,first.y);
+ await player.waitForSelector('#reelStage.active');await player.waitForFunction(()=>document.querySelector('#reelPhoto').naturalWidth>0);
+ const shot=await player.locator('#reelPhoto').getAttribute('src');assert.match(shot,/glasswind-1/);
+ await player.waitForFunction(()=>document.querySelector('#reelPhoto').getAttribute('src').includes('glasswind-2'));
+ await player.screenshot({path:'browser-artifacts/02-destination.png'});
+ await player.waitForSelector('#placeStage.active');assert.equal(await player.locator('#placeName').textContent(),'LIDL Store');
+ await player.locator('#relicGallery .relic-card').click();await player.waitForSelector('#relicStage.active');
+ assert.match(await player.locator('#itemName').textContent(),/Great Softness/);
+ await player.reload({waitUntil:'networkidle'});await player.waitForSelector('#relicStage.active');
+ assert.match(await player.locator('#itemName').textContent(),/Great Softness/);
+ await player.locator('#closeRelic').click();await player.locator('#backToStone').click();
+ await player.locator('#stoneBrowse').click();await player.waitForSelector('#boardStage.active');assert.equal(await player.locator('.object-tile').count(),11);
+ await player.screenshot({path:'browser-artifacts/03-board.png'});
  async function sync(){await player.evaluate(()=>window.CrossingPlayer.sync());await player.waitForTimeout(250)}
  async function boardFit(){
   const clipped=await player.locator('.object-tile').evaluateAll(els=>els.filter(el=>{const r=el.getBoundingClientRect();return[el.querySelector('strong'),el.querySelector('.object-summary')].some(c=>c.getBoundingClientRect().bottom>r.bottom-2)}).map(el=>el.dataset.itemId));
@@ -81,22 +104,31 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
  }
  for(const size of [{width:1024,height:768},{width:768,height:1024},{width:1920,height:1080}]){await player.setViewportSize(size);await player.waitForTimeout(300);await boardFit()}
  await player.setViewportSize({width:1024,height:768});await player.waitForTimeout(200);
- if(process.env.CROSSING_PREVIEW)console.log('VISUAL_PREVIEW_INVENTORY='+(await player.screenshot({type:'jpeg',quality:42})).toString('base64'));
+ await player.screenshot({path:'browser-artifacts/05-board-verified.png'});
  await player.bringToFront();await player.locator('.object-tile[data-item-id="camera"]').click();await player.waitForSelector('#relicStage.active');assert.match(await player.locator('#itemDescription').textContent(),/photographs and videos/);assert.match(await player.locator('#itemDrawback').textContent(),/battery/);
  assert.equal(await player.locator('#destroyItem').isDisabled(),true);
  await player.waitForFunction(()=>getComputedStyle(document.querySelector('#relicStage')).opacity==='1');
  assert.equal(await player.evaluate(()=>Boolean(document.elementFromPoint(512,384)?.closest('#relicStage'))),true,'The expanded item must be visually above the board');
- if(process.env.CROSSING_PREVIEW)console.log('VISUAL_PREVIEW_ITEM='+(await player.screenshot({type:'jpeg',quality:42})).toString('base64'));
+ await player.screenshot({path:'browser-artifacts/06-object.png'});
  await player.locator('#closeRelic').click();
  console.log('Tablet, portrait and TV board layouts and all eleven icons verified.');
  await phone.goto('http://127.0.0.1:8080/admin/',{waitUntil:'networkidle'});
  await phone.locator('#accessCode').fill('invalid-key-value');await phone.locator('#loginForm button').click();await phone.waitForFunction(()=>document.querySelector('#authFeedback').textContent.includes('not recognised'));
  await phone.locator('#accessCode').fill('integration-only-keeper-key');await phone.locator('#loginForm button').click();await phone.waitForSelector('#dashboard:not([hidden])');
+ await phone.locator('#revealPlayerCode').click();await phone.waitForSelector('#playerAccessPanel:not([hidden])');
+ assert.equal(await phone.locator('#keeperPlayerCode').inputValue(),pairCode);
+ await phone.screenshot({path:'browser-artifacts/04-keeper.png',fullPage:false});
+ tv=await ctx.newPage({});await tv.setViewportSize({width:1920,height:1080});await tv.goto('http://127.0.0.1:8080/?display=1');await tv.waitForSelector('#boardStage.active');
+ assert.equal(await tv.locator('.object-tile').count(),11);assert.equal(await tv.locator('#backToRunestone').isVisible(),false);
  await phone.locator('#startBtn').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().session.status==='running');await sync();
  async function destroyPlayer(id,cancel=false){
   await player.locator('.object-tile[data-item-id="'+id+'"]').click();await player.locator('#destroyItem').click();await player.waitForSelector('#decisionDialog[open]');
   if(cancel){await player.locator('#decisionCancel').click();await player.locator('#closeRelic').click();return}
-  await player.locator('#decisionConfirm').click();await player.waitForSelector('#decisionDialog:not([open])',{state:'attached'});await player.waitForSelector('#slabStage.active');await player.waitForTimeout(3400);
+  if(await player.locator('#decisionPair').isVisible()){
+   await player.locator('#playerPairCode').fill('wrong-code');await player.locator('#decisionConfirm').click();await player.waitForFunction(()=>document.querySelector('#decisionError').textContent.includes('Player access code'));
+   await player.locator('#playerPairCode').fill(pairCode);
+  }
+  await player.locator('#decisionConfirm').click();await player.waitForSelector('#decisionDialog:not([open])',{state:'attached'});await player.waitForSelector('#boardStage.active');await player.waitForTimeout(3400);
  }
  await destroyPlayer('smartphone',true);assert.equal(active().length,11);await destroyPlayer('smartphone');assert.equal(active().length,10);
  await phone.locator('#pauseBtn').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().session.status==='paused');await sync();const paused=await player.locator('#playerTimer').textContent();await player.waitForTimeout(1200);assert.equal(await player.locator('#playerTimer').textContent(),paused);

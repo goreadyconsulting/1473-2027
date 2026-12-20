@@ -414,7 +414,11 @@ import * as THREE from "./vendor/three.module.js";
     "ᚱ":[[[.3,.11],[.3,.9]],[[.3,.14],[.7,.14],[.73,.4],[.3,.52]],[[.31,.52],[.76,.89]]],
     "ᛚ":[[[.31,.1],[.31,.89]],[[.31,.15],[.74,.49]]],
     "ᛟ":[[[.5,.11],[.79,.48],[.5,.73],[.21,.48],[.5,.11]],[[.21,.48],[.12,.91]],[[.79,.48],[.88,.91]]],
-    "ᚨ":[[[.31,.09],[.31,.9]],[[.31,.30],[.78,.14]],[[.31,.59],[.77,.42]]]
+    "ᚨ":[[[.31,.09],[.31,.9]],[[.31,.30],[.78,.14]],[[.31,.59],[.77,.42]]],
+    "ᛞ":[[[.2,.15],[.2,.86],[.8,.15],[.8,.86],[.2,.15]]],
+    "ᛃ":[[[.15,.27],[.42,.12],[.42,.47]],[[.85,.73],[.58,.88],[.58,.53]]],
+    "ᛏ":[[[.5,.12],[.5,.89]],[[.13,.39],[.5,.12],[.87,.39]]],
+    "ᛒ":[[[.28,.12],[.28,.88]],[[.28,.12],[.76,.32],[.28,.50],[.76,.70],[.28,.88]]]
   };
   function runeTexture(symbol) {
     const c = document.createElement("canvas");
@@ -541,7 +545,7 @@ import * as THREE from "./vendor/three.module.js";
     lastTick = t;
     progress += (goal - progress) * Math.min(1, delta * 5.4);
     bobImpulse *= Math.pow(.06, delta);
-    const baseZ = 17.5 - progress * 60;
+    const baseZ = 17.5 - progress * 60 + (phase==="slab" ? Math.max(0,1-camera.aspect)*7 : 0);
     const moving=Math.min(1,Math.abs(goal-progress)*38);
     const stride=progress*60/1.35*Math.PI*2;
     const bob = Math.sin(stride*2)*.025*moving + bobImpulse*.035;
@@ -578,7 +582,7 @@ import * as THREE from "./vendor/three.module.js";
     }
     const mount = el(phase + "Stage");
     if (mount && canvas.parentElement !== mount) mount.appendChild(canvas);
-    canvas.style.pointerEvents = "none"; // The labelled destination cards own selection.
+    canvas.style.pointerEvents = phase === "slab" ? "auto" : "none";
     if (phase === "slab") goal = 1;
     else if (goal > .98) goal = 0;
     resize();
@@ -591,7 +595,7 @@ import * as THREE from "./vendor/three.module.js";
     bobImpulse = stepSerial++ % 2 ? -.7 : .7;
   }
   function setLocations(places, handler) {
-    if (Array.isArray(places) && places.length > 0) {
+    if (Array.isArray(places)) {
       selectRune = typeof handler === "function" ? handler : () => {};
       const sig = places.slice(0, 16).map(p => p.id + ":" + p.rune).join("|");
       if (sig !== selectedSignature) {

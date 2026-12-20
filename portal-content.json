@@ -1,83 +1,138 @@
 {
-  "version": "2026-12-07-live-event",
-  "note": "Eleven objects, an eight-hour event, confirmed player choices and a keeper-triggered transfer.",
+  "version": "2026-12-20-immersive-crossing",
+  "note": "Eleven destinations with photographic reels, independent all-object inventory, eight-hour event, confirmed player choices and keeper-triggered transfer.",
   "places": [
     {
       "id": "iron",
       "name": "Cringe 2027 Teenagers",
       "description": "Teenagers in 2027, surrounded by smartphones and their digital lives.",
-      "background": "./assets/locations/iron.svg",
-      "stills": []
+      "background": "./assets/story-venues/iron-3.webp",
+      "stills": [
+        "./assets/story-venues/iron-1.webp",
+        "./assets/story-venues/iron-2.webp",
+        "./assets/story-venues/iron-3.webp"
+      ],
+      "rune": "ᚠ"
     },
     {
       "id": "glasswind",
       "name": "LIDL Store",
       "description": "A modern Lidl supermarket with endless shelves and everyday future comforts.",
-      "background": "./assets/locations/glasswind.svg",
-      "stills": []
+      "background": "./assets/story-venues/glasswind-3.webp",
+      "stills": [
+        "./assets/story-venues/glasswind-1.webp",
+        "./assets/story-venues/glasswind-2.webp",
+        "./assets/story-venues/glasswind-3.webp"
+      ],
+      "rune": "ᚹ"
     },
     {
       "id": "emberfall",
       "name": "UK Charity Shop",
       "description": "A second-hand charity shop in the United Kingdom, full of books and donated objects.",
-      "background": "./assets/locations/emberfall.svg",
-      "stills": []
+      "background": "./assets/story-venues/emberfall-3.webp",
+      "stills": [
+        "./assets/story-venues/emberfall-1.webp",
+        "./assets/story-venues/emberfall-2.webp",
+        "./assets/story-venues/emberfall-3.webp"
+      ],
+      "rune": "ᛉ"
     },
     {
       "id": "sanctum",
       "name": "Hospital Room — Dr House",
       "description": "A modern hospital room filled with unfamiliar instruments and life-saving technology.",
-      "background": "./assets/locations/sanctum.svg",
-      "stills": []
+      "background": "./assets/story-venues/sanctum-3.webp",
+      "stills": [
+        "./assets/story-venues/sanctum-1.webp",
+        "./assets/story-venues/sanctum-2.webp",
+        "./assets/story-venues/sanctum-3.webp"
+      ],
+      "rune": "ᚱ"
     },
     {
       "id": "verdant",
       "name": "Airport",
       "description": "A modern airport terminal with flights, signs and travellers moving across the world.",
-      "background": "./assets/locations/verdant.svg",
-      "stills": []
+      "background": "./assets/story-venues/verdant-3.webp",
+      "stills": [
+        "./assets/story-venues/verdant-1.webp",
+        "./assets/story-venues/verdant-2.webp",
+        "./assets/story-venues/verdant-3.webp"
+      ],
+      "rune": "ᛚ"
     },
     {
       "id": "bleakwater",
       "name": "Black Friday Shopping",
       "description": "A crowded modern shopping environment during Black Friday.",
-      "background": "./assets/locations/bleakwater.svg",
-      "stills": []
+      "background": "./assets/story-venues/bleakwater-3.webp",
+      "stills": [
+        "./assets/story-venues/bleakwater-1.webp",
+        "./assets/story-venues/bleakwater-2.webp",
+        "./assets/story-venues/bleakwater-3.webp"
+      ],
+      "rune": "ᛟ"
     },
     {
       "id": "stormglass",
       "name": "Heavy Traffic in the Dark",
       "description": "A city road crowded with vehicles, headlights and taillights after sunset.",
-      "background": "./assets/locations/stormglass.svg",
-      "stills": []
+      "background": "./assets/story-venues/stormglass-3.webp",
+      "stills": [
+        "./assets/story-venues/stormglass-1.webp",
+        "./assets/story-venues/stormglass-2.webp",
+        "./assets/story-venues/stormglass-3.webp"
+      ],
+      "rune": "ᚨ"
     },
     {
       "id": "pharmacy",
       "name": "Pharmacy",
       "description": "A bright pharmacy stocked with small packets promising protection from unseen dangers.",
-      "background": "./assets/locations/pharmacy.svg",
-      "stills": []
+      "background": "./assets/story-venues/pharmacy.jpg",
+      "stills": [
+        "./assets/story-venues/pharmacy.jpg",
+        "./assets/story-venues/pharmacy.jpg",
+        "./assets/story-venues/pharmacy.jpg"
+      ],
+      "rune": "ᛃ"
     },
     {
       "id": "outdoors",
       "name": "Outdoor Supply Store",
       "description": "Equipment for travellers who venture beyond the comforts of the modern world.",
-      "background": "./assets/locations/outdoors.svg",
-      "stills": []
+      "background": "./assets/story-venues/outdoors.jpg",
+      "stills": [
+        "./assets/story-venues/outdoors.jpg",
+        "./assets/story-venues/outdoors.jpg",
+        "./assets/story-venues/outdoors.jpg"
+      ],
+      "rune": "ᛏ"
     },
     {
       "id": "garden",
       "name": "Garden Centre",
       "description": "Rows of seedlings and seeds bred for plentiful harvests in a future age.",
-      "background": "./assets/locations/garden.svg",
-      "stills": []
+      "background": "./assets/story-venues/garden.jpg",
+      "stills": [
+        "./assets/story-venues/garden.jpg",
+        "./assets/story-venues/garden.jpg",
+        "./assets/story-venues/garden.jpg"
+      ],
+      "rune": "ᛒ"
     },
     {
       "id": "studio",
       "name": "Photography Studio",
       "description": "A studio where light becomes a lasting record.",
-      "background": "./assets/locations/studio.svg",
-      "stills": []
+      "background": "./assets/story-venues/studio.jpg",
+      "stills": [
+        "./assets/story-venues/studio.jpg",
+        "./assets/story-venues/studio.jpg",
+        "./assets/story-venues/studio.jpg"
+      ],
+      "rune": "ᛞ"
     }
   ],
   "relics": [
