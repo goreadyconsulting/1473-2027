@@ -16,7 +16,7 @@ test('painted icons and a continuous stone route are packaged',()=>{
 });
 test('decisions are explicit, run-bound and server-authorised',()=>{
  const js=read('live-event.js'),edge=read('supabase/functions/larp-portal/index.ts'),sql=read('supabase/migrations/20261206190210_guard_larp_player_run_confirmation.sql');
- assert.match(js,/confirmation:true/);assert.match(js,/decisionDialog/);assert.match(js,/challenge_id/);assert.match(edge,/TRUSTED_ORIGINS/);assert.match(edge,/body.secret.length<12/);
+ assert.match(js,/confirmation:true/);assert.match(js,/decisionDialog/);assert.match(js,/challenge_id/);assert.match(edge,/TRUSTED_ORIGINS/);assert.match(edge,/crypto.subtle.sign/);assert.match(edge,/player_code/);assert.match(edge,/pair_player/);assert.match(edge,/body.secret.length<12/);
  assert.match(sql,/p_run_id/);assert.match(sql,/p_confirmation/);
  assert.doesNotMatch(read('player.js')+js+read('admin/admin.js'),/sb_secret_|service_role|secret_hash/);
 });
@@ -31,4 +31,15 @@ test('offline shell includes event code, icon art and all locations',()=>{
 });
 test('all shipped application scripts parse',()=>{
  for(const p of ['player.js','live-event.js','admin/admin.js','admin/live-event-admin.js','crossing-ui.js','sw.js'])assert.doesNotThrow(()=>new Function(read(p)),p);
+});
+test('every default destination packages photographic reel frames',()=>{
+ for(const p of content.places){
+  assert.equal(p.stills.length,3,p.id);
+  for(const shot of p.stills){assert.match(shot,/^\.\/assets\/story-venues\//);assert.ok(fs.statSync(path.join(root,shot)).size>10000);assert.ok(read('sw.js').includes(shot))}
+ }
+});
+test('cinematic runestone, board, recovery and read-only display are separate',()=>{
+ const html=read('index.html'),js=read('player.js'),world=read('world3d.js');
+ for(const id of ['slabStage','boardStage','stoneRunes','reelPhoto','decisionPair'])assert.ok(html.includes('id="'+id+'"'));
+ assert.match(world,/phase === "slab" \? "auto"/);assert.match(js,/persistJourney/);assert.match(js,/snapshotEpoch/);assert.match(js,/displayMode/);
 });

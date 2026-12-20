@@ -9,6 +9,10 @@ function connection(ok){$('connection').classList.toggle('online',ok);$('connect
 function countdown(){
  if(!snapshot)return;const remaining=clock.seconds(performance.now()),s=snapshot.session;
  $('sessionTimer').textContent=ui.formatTime(remaining);
+ const elapsed=s.duration_seconds-remaining;
+ const cues=[...(snapshot.admin?.settings?.schedule||[]).map(e=>({sec:e.at_seconds,label:e.label+' · Malfunction: destroy '+e.required})),{sec:22500,label:'20:15 · Omkar appearance and negotiations'},{sec:27000,label:'21:30 · Negotiations end'},{sec:snapshot.admin?.settings?.final_choice_seconds??27600,label:'Final choice opens'},{sec:28800,label:'22:00 · Keeper transfer and closure'}].sort((a,b)=>a.sec-b.sec);
+ const cue=cues.find(x=>x.sec>elapsed);
+ $('keeperCue').textContent=s.status==='ready'?'14:00 UK · Start the live event':s.phase==='confirmed'?'Final object confirmed · Transfer when ready':s.phase==='closed'?'The crossing has closed':cue?'NEXT CUE · '+cue.label+' — '+ui.formatTime(cue.sec-elapsed):'Main countdown ended · Transfer when ready';
  const next=s.next_malfunction_seconds??s.next_elimination_seconds;
  $('nextLoss').textContent=next==null?'—':ui.formatTime(Math.max(0,Number(next)-(Number(s.remaining_seconds)-remaining)));
 }
@@ -61,7 +65,7 @@ async function request(command,item_id,patch){
  if(!res.ok||!data.ok)throw Object.assign(Error(data.error||'Control request failed'),{status:res.status});return{data,order};
 }
 function apply(r){if(r.order<appliedSerial)return;appliedSerial=r.order;render(r.data)}
-function denied(){secret='';sessionStorage.removeItem(STORE);snapshot=null;switchAuth(false)}
+function denied(){secret='';sessionStorage.removeItem(STORE);snapshot=null;switchAuth(false);window.dispatchEvent(new Event('keeperlocked'))}
 async function login(code){
  if(working)return;secret=code;working=true;message('Connecting…',true);
  try{const r=await request('login');sessionStorage.setItem(STORE,secret);switchAuth(true);apply(r);message('',true)}

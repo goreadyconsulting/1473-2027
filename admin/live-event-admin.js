@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const $=id=>document.getElementById(id),keeper=window.CrossingKeeper;
-let state=null,dirty=false,mediaId=null,mediaSignature='',finalSignature='';
+let state=null,dirty=false,mediaId=null,mediaSignature='',finalSignature='',pairRun=null,pairCode='';
 const time=sec=>{const m=14*60+Math.floor(sec/60);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 const seconds=t=>{const [h,m]=t.split(':').map(Number);return(h*60+m-14*60)*60};
 function scheduleRow(at=3600,required=1){
@@ -14,12 +14,15 @@ function scheduleRow(at=3600,required=1){
 function controls(){
  const busy=keeper.isWorking(),s=state?.session;
  for(const id of ['triggerGlitch','beginFinalBtn','setFinalBtn','saveMedia','addMediaBtn'])$(id).disabled=busy||!s;
+ $('revealPlayerCode').disabled=busy||!s;
  $('triggerMalfunction').disabled=busy||s?.status!=='running'||s?.phase!=='exploring'||!!state?.malfunction;
  $('cancelMalfunction').disabled=busy||!state?.malfunction;
  $('closePortalBtn').disabled=busy||s?.phase!=='confirmed';
 }
 function render(data){
- state=data;const c=data.admin?.settings||{};
+ state=data;
+ if(pairRun!==data.session.run_id){pairRun=data.session.run_id;pairCode='';$('playerAccessPanel').hidden=true;$('keeperPlayerCode').value=''}
+ if(data.pairing_code){pairCode=data.pairing_code;$('keeperPlayerCode').value=pairCode;$('playerAccessPanel').hidden=false;$('pairFeedback').textContent='Valid for this run only. Share only with the designated player.'}const c=data.admin?.settings||{};
  if(!dirty){
   $('settingChallenge').value=c.malfunction_seconds??120;$('settingLosses').value=c.failure_losses??2;$('settingFinalTime').value=time(c.final_choice_seconds??27600);
   $('settingRandom').checked=c.random_glitches!==false;$('settingGlitchMin').value=c.glitch_min_seconds??180;$('settingGlitchMax').value=c.glitch_max_seconds??480;
@@ -44,6 +47,14 @@ function render(data){
  }
  controls();
 }
+$('revealPlayerCode').addEventListener('click',()=>keeper.send('pair_player'));
+async function copyPair(value){
+ try{await navigator.clipboard.writeText(value);$('pairFeedback').textContent='Copied.'}
+ catch{$('keeperPlayerCode').focus();$('keeperPlayerCode').select();$('pairFeedback').textContent='Select and copy the code manually.'}
+}
+$('copyPlayerCode').addEventListener('click',()=>{if(pairCode)copyPair(pairCode)});
+$('copyPlayerLink').addEventListener('click',()=>{if(pairCode){const url=new URL('../',location.href);url.hash='pair='+encodeURIComponent(pairCode);copyPair(url.href)}});
+window.addEventListener('keeperlocked',()=>{pairCode='';$('playerAccessPanel').hidden=true;$('keeperPlayerCode').value=''});
 $('triggerMalfunction').addEventListener('click',()=>keeper.send('trigger_malfunction',null,{required:Number($('malfunctionRequired').value)}));
 $('cancelMalfunction').addEventListener('click',()=>keeper.send('cancel_malfunction'));
 $('triggerGlitch').addEventListener('click',()=>keeper.send('trigger_glitch',null,{media_id:$('manualMedia').value||null}));

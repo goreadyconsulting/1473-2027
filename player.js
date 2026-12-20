@@ -3,7 +3,7 @@
   "use strict";
   const API = "https://mmheljndcdhzzuobjaxz.supabase.co/functions/v1/larp-portal?view=inventory";
   const $ = id => document.getElementById(id);
-  const stages = ["portal","walk","slab","reel","place","relic"];
+  const stages = ["portal","walk","slab","board","reel","place","relic"];
   let scene="portal",snapshot=null,runId=null,journeyVersion=null,seenEventId=null,placeId=null,focusId=null;
   let stepCount=0,reelTimeouts=[],lossQueue=[],lossBusy=false,reelInFlight=false,updating=false;
   let audio=null,wakeLock=null,frameRequest=0,lastFrame=0,portalDrawWidth=0,portalDrawHeight=0;
@@ -11,7 +11,27 @@
   const deviceCap=()=>Math.min(window.devicePixelRatio||1,1.25);
   const ui=window.CrossingUI,gameClock=ui.createClock();
   let focusReturn='place',connectionOnline=false;
-  let inventorySignature='',locationsSignature='',placeSignature='',focusSignature='';
+  let inventorySignature='',locationsSignature='',runeSignature='',placeSignature='',focusSignature='',snapshotEpoch=0,restoredJourney=false;
+  const JOURNEY_KEY='larp_journey_v2';
+  const PAIR_KEY='larp_player_pair_v1';
+  const displayMode=new URLSearchParams(location.search).get('display')==='1';
+  function persistJourney(){
+    if(!runId)return;
+    try{sessionStorage.setItem(JOURNEY_KEY,JSON.stringify({runId,journeyVersion,scene,stepCount,placeId,focusId,focusReturn}));}catch{}
+  }
+  function readJourney(){
+    try{return JSON.parse(sessionStorage.getItem(JOURNEY_KEY)||'null')}catch{return null}
+  }
+  function getPairCode(){
+    try{const saved=JSON.parse(localStorage.getItem(PAIR_KEY)||'null');return saved?.runId===runId?saved.code:''}catch{return ''}
+  }
+  function savePairCode(code){
+    if(!runId)return;
+    try{if(code)localStorage.setItem(PAIR_KEY,JSON.stringify({runId,code}));else localStorage.removeItem(PAIR_KEY)}catch{}
+  }
+  function acceptPairLink(){
+    const p=new URLSearchParams(location.hash.slice(1));const code=p.get('pair');if(code&&runId){savePairCode(code);history.replaceState(null,'',location.pathname+location.search)}
+  }
   function setLabel(id,text){if($(id).textContent!==text)$(id).textContent=text;}
   function paintItem(id,item){if(item)ui.icon($(id),item.icon_key||item.id,item.name);}
   function updateClock(){
@@ -25,12 +45,16 @@
     if(!stages.includes(next))return;
     if(scene==="reel"&&next!=="reel")cancelReel();
     scene=next;
-    $("inventoryToggle").hidden=next==="portal"||next==="walk";
+    document.body.dataset.scene=next;
+    const immersive=['portal','walk','reel'].includes(next);
+    $("playerHud").classList.toggle("immersive-hidden",immersive);
+    $("inventoryToggle").hidden=immersive||next==="board"||displayMode;
+    if(next==="board")renderBoard();
     stages.forEach(x=>$(x+"Stage").classList.toggle("active",x===next));
     if(next==="place")renderPlace();
     if(next==="slab")renderSlab();
     if(next==="portal"){$("finalOverlay").hidden=true;}
-    try{sessionStorage.setItem("larp_scene",next);}catch{}
+    persistJourney();
     if(next==="portal")resizeCanvas();
     if(window.portal3d)window.portal3d.setPhase(next==="walk"||next==="slab"?next:"off");
   }
@@ -90,18 +114,32 @@
   function walk(){
     if(scene!=="walk")return;
     stepCount=Math.min(12,stepCount+1);
-    footstep();updateWalk();
+    footstep();updateWalk();persistJourney();
     const camera=$("walkCamera");camera.classList.remove("stepping");void camera.offsetWidth;camera.classList.add("stepping");
     if(stepCount>=12){setTimeout(()=>{if(scene==="walk"){chord([155.6,233.1,311.1],.05,1.3);stage("slab");}},330);}
   }
   function renderSlab(){
     if(!snapshot)return;
+    const alive=snapshot.relics.filter(r=>r.active);
+    const symbols=['ᚠ','ᚹ','ᛉ','ᚱ','ᛚ','ᛟ','ᚨ','ᛃ','ᛏ','ᛒ','ᛞ'];
+    const places=snapshot.places.filter(p=>alive.some(r=>r.place_id===p.id)).map(p=>({...p,rune:symbols[ui.locations.indexOf(p.id)]||p.rune||'ᛟ'}));
+    const signature=JSON.stringify(places);if(signature===runeSignature)return;runeSignature=signature;
+    if(window.portal3d)window.portal3d.setLocations(places,choose);
+    const wheel=$('stoneRunes');wheel.replaceChildren();
+    places.forEach((loc,i)=>{
+      const b=document.createElement('button');b.type='button';b.className='stone-rune';
+      b.dataset.placeId=loc.id;b.setAttribute('aria-label','Explore '+loc.name);b.title=loc.name;
+      const angle=-Math.PI/2+i*2*Math.PI/places.length;b.style.setProperty('--x',(50+36*Math.cos(angle))+'%');b.style.setProperty('--y',(50+36*Math.sin(angle))+'%');
+      ui.locationIcon(b,loc.id,'');b.addEventListener('click',()=>choose(loc.id));wheel.append(b);
+    });
+  }
+  function renderBoard(){
+    if(!snapshot)return;
     const wheel=$('runeWheel'),alive=snapshot.relics.filter(r=>r.active);
     wheel.style.setProperty('--columns',String(Math.max(1,Math.min(6,alive.length))));
     wheel.style.setProperty('--portrait-columns',String(Math.max(1,Math.min(3,alive.length))));wheel.dataset.count=String(alive.length);
     $('boardSummary').textContent=alive.length+' of '+snapshot.relics.length+' objects remain. Inspect an object to decide its fate.';
-    const signature=JSON.stringify([snapshot.places,snapshot.relics]);if(signature===locationsSignature)return;locationsSignature=signature;
-    if(window.portal3d)window.portal3d.setLocations(snapshot.places,choose);wheel.replaceChildren();
+    const signature=JSON.stringify([snapshot.places,snapshot.relics]);if(signature===locationsSignature)return;locationsSignature=signature;wheel.replaceChildren();
     for(const item of alive){
       const loc=snapshot.places.find(p=>p.id===item.place_id),button=document.createElement('button');
       button.type='button';button.className='location-card object-tile';button.dataset.itemId=item.id;button.dataset.placeId=item.place_id;button.setAttribute('aria-label',item.name);
@@ -118,13 +156,29 @@
     placeId=id;chord([196,293.66,392],.037,.95);
     stage("reel");startReel();
   }
+  const photoPlaces=new Set(['iron','glasswind','emberfall','sanctum','verdant','bleakwater','stormglass']);
+  const newPhotoPlaces=new Set(['pharmacy','outdoors','garden','studio']);
+  function frames(loc){
+    if(photoPlaces.has(loc.id))return [1,2,3].map(n=>'./assets/story-venues/'+loc.id+'-'+n+'.webp');
+    if(newPhotoPlaces.has(loc.id))return [1,2,3].map(()=> './assets/story-venues/'+loc.id+'.jpg');
+    return [];
+  }
   function startReel(){
     cancelReel();reelInFlight=true;
     const loc=snapshot?.places.find(x=>x.id===placeId);
     if(!loc){stage('slab');return;}
-    ui.locationIcon($('reelImage'),loc.id,loc.name);
-    $('reelLocationName').textContent=loc.name;
-    reelTimeouts.push(setTimeout(()=>{if(scene==='reel'){reelInFlight=false;stage('place')}},1100));
+    const shots=frames(loc),photo=$('reelPhoto'),icon=$('reelImage');$('reelLocationName').textContent=loc.name;
+    photo.hidden=!shots.length;icon.hidden=!!shots.length;
+    if(!shots.length){ui.locationIcon(icon,loc.id,loc.name);reelTimeouts.push(setTimeout(()=>{if(scene==='reel')stage('place')},1200));return}
+    shots.forEach((url,i)=>{
+      const show=()=>{if(scene!=='reel')return;photo.hidden=false;icon.hidden=true;
+        photo.src=url;photo.dataset.shot=String(i);photo.classList.remove('changing');void photo.offsetWidth;photo.classList.add('changing');
+        $('reelProgress').textContent=Array.from({length:shots.length},(_,n)=>n===i?'●':'○').join(' ');
+      };
+      if(i===0)show();else reelTimeouts.push(setTimeout(show,i*2100));
+    });
+    photo.onerror=()=>{photo.hidden=true;icon.hidden=false;ui.locationIcon(icon,loc.id,loc.name)};
+    reelTimeouts.push(setTimeout(()=>{if(scene==='reel')stage('place')},shots.length*2100));
   }
   function renderPlace(){
     const loc=snapshot?.places.find(p=>p.id===placeId);
@@ -133,8 +187,9 @@
     if(signature===placeSignature)return;placeSignature=signature;
     $('placeName').textContent=loc.name;$('placeDescription').textContent=loc.description||'';
     ui.locationIcon($('placeEmblem'),loc.id,'');
+    const shots=frames(loc);$('placeBackground').style.setProperty('--place-photo',shots.length?'url("'+shots.at(-1)+'")':'none');
     const gallery=$('relicGallery');gallery.replaceChildren();
-    for(const item of snapshot.relics.filter(o=>o.place_id===placeId)){
+    for(const item of snapshot.relics.filter(o=>o.place_id===placeId&&o.active)){
       const b=document.createElement('button');b.type='button';b.className='relic-card'+(item.active?'':' eliminated');b.setAttribute('aria-label',item.name);
       const category=document.createElement('small');category.textContent=ui.category(item.icon_key||item.id).toUpperCase()+' · RELIC';
       const title=document.createElement('strong');title.textContent=itemTitle(item);
@@ -157,11 +212,12 @@
     $('itemState').classList.toggle('eliminated',!item.active);
   }
   function openRelic(id){
+    if(displayMode)return;
     const item=snapshot?.relics.find(r=>r.id===id&&r.active);if(!item)return;
     if(scene!=='relic')focusReturn=scene==='reel'?'place':scene;
     focusId=id;chord([220,330,440],.02,.55);renderFocus();stage('relic');
   }
-  function closeRelic(){if(scene==='relic'){focusId=null;stage(focusReturn||'place')}}
+  function closeRelic(){if(scene==='relic'){focusId=null;stage(snapshot?.malfunction||snapshot?.session.phase==='final_choice'?'board':focusReturn||'place')}}
   function renderInventory(){
     if(!snapshot)return;
     const alive=snapshot.relics.filter(r=>r.active).length;
@@ -203,6 +259,7 @@
   function finalizeIfNeeded(){ $("finalOverlay").hidden=true; }
   function onSnapshot(s,cachedAge=0){
     if(!s||!s.session||!Array.isArray(s.relics)||!Array.isArray(s.places))return;
+    if(snapshot?.session.run_id===s.session.run_id&&Number.isFinite(s.session.revision)&&Number.isFinite(snapshot.session.revision)&&s.session.revision<snapshot.session.revision)return;
     const newRun=runId!==null&&runId!==s.session.run_id;
     const sceneReset=journeyVersion!==null&&journeyVersion!==s.session.journey_version;
     snapshot=s;
@@ -213,8 +270,21 @@
       focusId=null;placeId=null;stepCount=0;seenEventId=null;stage("portal");
       if($("inventoryDialog").open)$("inventoryDialog").close();
     }
-    if(scene==='relic'&&!s.relics.some(r=>r.id===focusId&&r.active)){focusId=null;stage('slab');}
-    runId=s.session.run_id;journeyVersion=s.session.journey_version;
+    if(scene==='relic'&&!s.relics.some(r=>r.id===focusId&&r.active)){focusId=null;stage('board');}
+    runId=s.session.run_id;journeyVersion=s.session.journey_version;acceptPairLink();
+    if(!restoredJourney){
+      restoredJourney=true;
+      const saved=readJourney();
+      if(displayMode){stage('board')}
+      else if(saved?.runId===runId&&saved?.journeyVersion===journeyVersion&&stages.includes(saved.scene)){
+        stepCount=Math.max(0,Math.min(12,Number(saved.stepCount)||0));placeId=saved.placeId;focusId=saved.focusId;focusReturn=saved.focusReturn||'board';
+        updateWalk();let target=saved.scene==='reel'?'place':saved.scene;
+        if(target==='relic'&&!s.relics.some(r=>r.id===focusId&&r.active))target='board';
+        if(target==='place'&&!s.places.some(p=>p.id===placeId))target='slab';
+        if(target==='relic')renderFocus();stage(target);
+      }
+    }
+    if(displayMode&&scene!=='board')stage('board');
     const sorted=(s.events||[]).slice().sort((a,b)=>Number(a.id)-Number(b.id));
     if(seenEventId===null){
       seenEventId=sorted.length?Number(sorted[sorted.length-1].id):0;
@@ -226,24 +296,25 @@
     }
     if(scene==="place")renderPlace();
     if(scene==="slab")renderSlab();
+    if(scene==="board")renderBoard();
     if(scene==="relic")renderFocus();
     if(s.session.status==="ended")finalizeIfNeeded();
     else $("finalOverlay").hidden=true;
-    window.dispatchEvent(new CustomEvent("crossingstate",{detail:s}));
+    persistJourney();window.dispatchEvent(new CustomEvent("crossingstate",{detail:s}));
   }
   async function sync(){
     if(updating)return;
-    updating=true;
+    updating=true;const epoch=snapshotEpoch;
     try{
       const res=await fetch(API,{method:"GET",cache:"no-store",signal:AbortSignal.timeout(8000)});
       if(!res.ok)throw Error("offline");
       const json=await res.json();
-      if(json.ok){
+      if(json.ok&&epoch===snapshotEpoch&&!(snapshot?.session.run_id===json.session?.run_id&&Number.isFinite(json.session?.revision)&&Number.isFinite(snapshot.session.revision)&&json.session.revision<snapshot.session.revision)){
         connectionOnline=true;
         try{localStorage.setItem("larp_last_online_snapshot",JSON.stringify(json));localStorage.setItem("larp_snapshot_saved_at",String(Date.now()));}catch{}
         onSnapshot(json);
       }
-    }catch{connectionOnline=false;updateClock();}
+    }catch{connectionOnline=false;updateClock();window.dispatchEvent(new Event('crossingconnection'));}
     finally{updating=false;}
   }
   function resizeCanvas(){
@@ -316,9 +387,12 @@
     cancelReel();
     setTimeout(()=>{if(scene==="reel")stage("place");},160);
   },{capture:true,passive:false});
+  $('skipReel').addEventListener('click',()=>{if(scene==='reel')stage('place')});
+  $('stoneBrowse').addEventListener('click',()=>stage('board'));
+  $('backToRunestone').addEventListener('click',()=>stage('slab'));
   $("backToStone").addEventListener("click",e=>{e.stopPropagation();chord([196,294],.025,.7);stage("slab");});
   $('closeRelic').addEventListener('click',closeRelic);
-  $('inventoryToggle').addEventListener('click',()=>{renderInventory();$('inventoryDialog').showModal()});
+  $('inventoryToggle').addEventListener('click',()=>stage('board'));
   $('inventoryClose').addEventListener('click',()=>$('inventoryDialog').close());
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&scene==='relic'&&!$('inventoryDialog').open)closeRelic()});
   window.addEventListener("resize",resizeCanvas);
@@ -326,21 +400,21 @@
     if(!window.portal3d)return;
     window.portal3d.setPhase(scene==="walk"||scene==="slab"?scene:"off");
     window.portal3d.step(stepCount/12);
-    if(scene==="slab"&&snapshot)window.portal3d.setLocations(snapshot.places,choose);
+    if(scene==="slab"&&snapshot){runeSignature="";renderSlab()}
   });
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){sync();if(scene!=="portal")keepAwake();}});
   window.addEventListener("pagehide",releaseWake);
   if("serviceWorker" in navigator&&location.protocol==="https:"){
     window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js").catch(()=>{});});
   }
-  resizeCanvas();animateVortex(0);
+  document.body.classList.toggle('display-mode',displayMode);document.body.dataset.scene='portal';$('playerHud').classList.add('immersive-hidden');resizeCanvas();animateVortex(0);
   try{
     const offline=JSON.parse(localStorage.getItem("larp_last_online_snapshot")||"null");
     const saved=Number(localStorage.getItem("larp_snapshot_saved_at"))||Date.now();
     if(offline&&offline.ok)onSnapshot(offline,Math.max(0,Date.now()-saved)/1000);
   }catch{}
-  window.CrossingPlayer={getSnapshot:()=>snapshot,getFocusedItem:()=>snapshot?.relics.find(r=>r.id===focusId),openRelic,closeRelic,showBoard:()=>stage('slab'),getScene:()=>scene,playTone:chord,sync,applySnapshot:s=>{connectionOnline=true;try{localStorage.setItem('larp_last_online_snapshot',JSON.stringify(s));localStorage.setItem('larp_snapshot_saved_at',String(Date.now()))}catch{}onSnapshot(s)}};
-  window.addEventListener('resize',()=>{if(scene==='slab')renderSlab()});
+  window.CrossingPlayer={getSnapshot:()=>snapshot,getFocusedItem:()=>snapshot?.relics.find(r=>r.id===focusId),openRelic,closeRelic,showBoard:()=>stage('board'),getScene:()=>scene,playTone:chord,sync,isOnline:()=>connectionOnline,getPairCode,savePairCode,isDisplay:()=>displayMode,applySnapshot:s=>{snapshotEpoch++;connectionOnline=true;try{localStorage.setItem('larp_last_online_snapshot',JSON.stringify(s));localStorage.setItem('larp_snapshot_saved_at',String(Date.now()))}catch{}onSnapshot(s)}};
+  window.addEventListener('resize',()=>{if(scene==='slab')renderSlab();if(scene==='board')renderBoard()});
   sync();setInterval(sync,2600);setInterval(updateClock,250);
 })();
 

@@ -1,8 +1,34 @@
 /* Offline player and keeper shell. Game time and commands remain server owned. */
-const CACHE="larp-crossing-v13-live-event";
+const CACHE="larp-crossing-v14-immersive";
 const SHELL=[
   "./",
   "./index.html",
+  "./journey.css",
+  "./assets/story-venues/iron-1.webp",
+  "./assets/story-venues/iron-2.webp",
+  "./assets/story-venues/iron-3.webp",
+  "./assets/story-venues/glasswind-3.webp",
+  "./assets/story-venues/glasswind-1.webp",
+  "./assets/story-venues/glasswind-2.webp",
+  "./assets/story-venues/emberfall-1.webp",
+  "./assets/story-venues/emberfall-2.webp",
+  "./assets/story-venues/emberfall-3.webp",
+  "./assets/story-venues/sanctum-2.webp",
+  "./assets/story-venues/sanctum-1.webp",
+  "./assets/story-venues/sanctum-3.webp",
+  "./assets/story-venues/verdant-2.webp",
+  "./assets/story-venues/verdant-1.webp",
+  "./assets/story-venues/verdant-3.webp",
+  "./assets/story-venues/bleakwater-1.webp",
+  "./assets/story-venues/bleakwater-2.webp",
+  "./assets/story-venues/bleakwater-3.webp",
+  "./assets/story-venues/stormglass-1.webp",
+  "./assets/story-venues/stormglass-2.webp",
+  "./assets/story-venues/stormglass-3.webp",
+  "./assets/story-venues/pharmacy.jpg",
+  "./assets/story-venues/outdoors.jpg",
+  "./assets/story-venues/garden.jpg",
+  "./assets/story-venues/studio.jpg",
   "./player.js",
   "./player.css",
   "./cinematic.css",
@@ -43,7 +69,7 @@ const SHELL=[
   "./assets/locations/garden.svg"
 ];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
-self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
+self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith("larp-crossing-")&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{
   const request=event.request,url=new URL(request.url);
   if(request.method!=="GET"||url.origin!==self.location.origin)return;

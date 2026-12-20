@@ -7,6 +7,8 @@ const assert=require('node:assert/strict');
  const post=body=>fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(14000)});
  assert.equal((await post({action:'admin',command:'login',secret:'intentionally-invalid-keeper-key'})).status,401);
  assert.equal((await post({action:'player',command:'destroy',item_id:s.relics[0].id,run_id:s.session.run_id,confirmation:false})).status,409);
+ const unpaired=await post({action:'player',command:'destroy',item_id:s.relics[0].id,run_id:'00000000-0000-4000-8000-000000000000',confirmation:true});
+ assert.ok([403,409].includes(unpaired.status),'Unpaired/stale decisions must be rejected');
  const legacy=await(await fetch(url.split('?')[0],{signal:AbortSignal.timeout(14000)})).json();assert.ok(legacy.places.length<=7);
  console.log('Live state, eight-hour duration, rejected keeper key, mandatory player confirmation and legacy view passed.');
 })().catch(e=>{console.error(e);process.exitCode=1});
