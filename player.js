@@ -8,7 +8,16 @@
   let stepCount=0,reelTimeouts=[],lossQueue=[],lossBusy=false,reelInFlight=false,updating=false;
   let audio=null,wakeLock=null,frameRequest=0,lastFrame=0,portalDrawWidth=0,portalDrawHeight=0;
   const canvas=$("portalCanvas"),ctx=canvas.getContext("2d",{alpha:false});
-  const deviceCap=()=>Math.min(window.devicePixelRatio||1,1.25);
+  // The vortex is blended at low opacity over a detailed still, so a much
+  // smaller canvas preserves the look while avoiding expensive full-screen paint.
+  const deviceCap=(w,h)=>Math.min(window.devicePixelRatio||1,.85,Math.sqrt(540000/Math.max(1,w*h)));
+  const REEL_FRAME_MS=1500;
+  let worldLoad=null;
+  function loadWorld(){
+    if(displayMode)return;
+    if(!worldLoad)worldLoad=import("./world3d.js").catch(()=>{/* use the built-in photographic and accessible rune fallback */});
+    return worldLoad;
+  }
   const ui=window.CrossingUI,gameClock=ui.createClock();
   let focusReturn='place',connectionOnline=false;
   let inventorySignature='',locationsSignature='',runeSignature='',placeSignature='',focusSignature='',snapshotEpoch=0,restoredJourney=false;
@@ -55,7 +64,8 @@
     if(next==="slab")renderSlab();
     if(next==="portal"){$("finalOverlay").hidden=true;}
     persistJourney();
-    if(next==="portal")resizeCanvas();
+    if(next==="portal")startVortex();else stopVortex();
+    if(next==="walk"||next==="slab")loadWorld();
     if(window.portal3d)window.portal3d.setPhase(next==="walk"||next==="slab"?next:"off");
   }
   function initAudio(){
@@ -115,8 +125,8 @@
     if(scene!=="walk")return;
     stepCount=Math.min(12,stepCount+1);
     footstep();updateWalk();persistJourney();
-    const camera=$("walkCamera");camera.classList.remove("stepping");void camera.offsetWidth;camera.classList.add("stepping");
-    if(stepCount>=12){setTimeout(()=>{if(scene==="walk"){chord([155.6,233.1,311.1],.05,1.3);stage("slab");}},330);}
+    if(!window.portal3d){const camera=$("walkCamera");camera.classList.remove("stepping");void camera.offsetWidth;camera.classList.add("stepping");}
+    if(stepCount>=12){setTimeout(()=>{if(scene==="walk"){chord([155.6,233.1,311.1],.05,1.3);stage("slab");}},200);}
   }
   function renderSlab(){
     if(!snapshot)return;
@@ -136,13 +146,14 @@
   function renderBoard(){
     if(!snapshot)return;
     const wheel=$('runeWheel'),alive=snapshot.relics.filter(r=>r.active);
+    const signature=JSON.stringify([snapshot.places,snapshot.relics]);if(signature===locationsSignature)return;locationsSignature=signature;
     wheel.style.setProperty('--columns',String(Math.max(1,Math.min(6,alive.length))));
     wheel.style.setProperty('--portrait-columns',String(Math.max(1,Math.min(3,alive.length))));wheel.dataset.count=String(alive.length);
-    $('boardSummary').textContent=alive.length+' of '+snapshot.relics.length+' objects remain. Inspect an object to decide its fate.';
-    const signature=JSON.stringify([snapshot.places,snapshot.relics]);if(signature===locationsSignature)return;locationsSignature=signature;wheel.replaceChildren();
+    setLabel('boardSummary',alive.length+' of '+snapshot.relics.length+' objects remain.'+(displayMode?'':' Inspect an object to decide its fate.'));
+    wheel.replaceChildren();
     for(const item of alive){
       const loc=snapshot.places.find(p=>p.id===item.place_id),button=document.createElement('button');
-      button.type='button';button.className='location-card object-tile';button.dataset.itemId=item.id;button.dataset.placeId=item.place_id;button.setAttribute('aria-label',item.name);
+      button.type='button';button.className='location-card object-tile';button.dataset.itemId=item.id;button.dataset.placeId=item.place_id;button.setAttribute('aria-label',item.name);if(displayMode){button.setAttribute('aria-disabled','true');button.tabIndex=-1;}
       const origin=document.createElement('small');origin.className='object-location';origin.textContent=loc?.name||'Unknown destination';
       const title=document.createElement('strong');title.textContent=itemTitle(item);
       const summary=document.createElement('span');summary.className='object-summary';summary.textContent=item.short_description||item.power?.split('. ')[0]||'';
@@ -169,16 +180,18 @@
     if(!loc){stage('slab');return;}
     const shots=frames(loc),photo=$('reelPhoto'),icon=$('reelImage');$('reelLocationName').textContent=loc.name;
     photo.hidden=!shots.length;icon.hidden=!!shots.length;
+    // Download/decode the following frames during the first shot, not during the cut.
+    for(const url of new Set(shots.slice(1))){if(url!==shots[0]){const next=new Image();next.src=url;next.decode?.().catch(()=>{});}}
     if(!shots.length){ui.locationIcon(icon,loc.id,loc.name);reelTimeouts.push(setTimeout(()=>{if(scene==='reel')stage('place')},1200));return}
     shots.forEach((url,i)=>{
       const show=()=>{if(scene!=='reel')return;photo.hidden=false;icon.hidden=true;
         photo.src=url;photo.dataset.shot=String(i);photo.classList.remove('changing');void photo.offsetWidth;photo.classList.add('changing');
         $('reelProgress').textContent=Array.from({length:shots.length},(_,n)=>n===i?'●':'○').join(' ');
       };
-      if(i===0)show();else reelTimeouts.push(setTimeout(show,i*2100));
+      if(i===0)show();else reelTimeouts.push(setTimeout(show,i*REEL_FRAME_MS));
     });
     photo.onerror=()=>{photo.hidden=true;icon.hidden=false;ui.locationIcon(icon,loc.id,loc.name)};
-    reelTimeouts.push(setTimeout(()=>{if(scene==='reel')stage('place')},shots.length*2100));
+    reelTimeouts.push(setTimeout(()=>{if(scene==='reel')stage('place')},shots.length*REEL_FRAME_MS));
   }
   function renderPlace(){
     const loc=snapshot?.places.find(p=>p.id===placeId);
@@ -221,8 +234,8 @@
   function renderInventory(){
     if(!snapshot)return;
     const alive=snapshot.relics.filter(r=>r.active).length;
-    $('inventoryCount').textContent=alive+' / '+snapshot.relics.length;
-    $('inventorySummary').textContent=alive+' of '+snapshot.relics.length+' relics remain in the crossing.';
+    setLabel('inventoryCount',alive+' / '+snapshot.relics.length);
+    setLabel('inventorySummary',alive+' of '+snapshot.relics.length+' relics remain in the crossing.');
     const signature=JSON.stringify(snapshot.relics);
     if(signature===inventorySignature)return;inventorySignature=signature;
     const grid=$('inventoryGrid');grid.replaceChildren();
@@ -319,16 +332,23 @@
   }
   function resizeCanvas(){
     if(!ctx)return;
-    const r=canvas.getBoundingClientRect(),dpr=deviceCap();
+    const r=canvas.getBoundingClientRect(),dpr=deviceCap(r.width,r.height);
     const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;portalDrawWidth=w;portalDrawHeight=h;}
   }
-  const stars=Array.from({length:220},(_,i)=>({a:(i*2.399963)%6.283,r:Math.sqrt(((i*87)%223)/223),b:((i*197)%97)/97}));
+  const stars=Array.from({length:110},(_,i)=>({a:(i*2.399963)%6.283,r:Math.sqrt(((i*87)%223)/223),b:((i*197)%97)/97}));
+  const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function stopVortex(){if(frameRequest)cancelAnimationFrame(frameRequest);frameRequest=0;}
+  function startVortex(){
+    if(displayMode||scene!=="portal"||document.hidden||!ctx||frameRequest)return;
+    resizeCanvas();lastFrame=0;frameRequest=requestAnimationFrame(animateVortex);
+  }
   function animateVortex(time){
-    frameRequest=requestAnimationFrame(animateVortex);
-    if(scene!=="portal"||!ctx||time-lastFrame<42)return;
+    frameRequest=0;
+    if(scene!=="portal"||!ctx||document.hidden)return;
+    if(!reduceMotion)frameRequest=requestAnimationFrame(animateVortex);
+    if(lastFrame&&time-lastFrame<55)return;
     lastFrame=time;
-    resizeCanvas();
     const w=portalDrawWidth||canvas.width,h=portalDrawHeight||canvas.height;
     const cx=w/2,cy=h/2,radius=Math.max(w,h)*.77,phase=time*.00042;
     ctx.globalCompositeOperation="source-over";
@@ -340,13 +360,13 @@
     outer.addColorStop(.49,"#0a246b");outer.addColorStop(.81,"#030b30");outer.addColorStop(1,"#01040e");
     ctx.fillStyle=outer;ctx.fillRect(-w/2,-h/2,w,h);
     ctx.globalCompositeOperation="screen";
-    for(let arm=0;arm<20;arm++){
-      const angle=arm*Math.PI*2/20+phase*.32;
-      for(let layer=0;layer<3;layer++){
+    for(let arm=0;arm<12;arm++){
+      const angle=arm*Math.PI*2/12+phase*.32;
+      for(let layer=0;layer<2;layer++){
         ctx.beginPath();
         const twist=arm%2===0?4.8:5.8;
-        for(let j=0;j<=42;j++){
-          const t=j/42,r=radius*(.07+.95*t);
+        for(let j=0;j<=28;j++){
+          const t=j/28,r=radius*(.07+.95*t);
           const theta=angle+twist*(1-t)+Math.sin(t*10+phase*2+arm)*.15+(layer-1)*.11;
           const x=Math.cos(theta)*r,y=Math.sin(theta)*r*.86;
           if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
@@ -354,7 +374,7 @@
         const light=arm%5===0?290:arm%2?209:229;
         ctx.strokeStyle='hsla('+light+',100%,'+(layer===1?66:53)+'%,'+(layer===1?.37:.12)+')';
         ctx.lineWidth=(layer===1?16:37)*(w/1300)*(1+(arm%3)*.26);
-        ctx.shadowBlur=layer===1?30:12;ctx.shadowColor=arm%5===0?"#df77f8":"#398bff";
+        ctx.shadowBlur=0;
         ctx.stroke();
       }
     }
@@ -395,19 +415,22 @@
   $('inventoryToggle').addEventListener('click',()=>stage('board'));
   $('inventoryClose').addEventListener('click',()=>$('inventoryDialog').close());
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&scene==='relic'&&!$('inventoryDialog').open)closeRelic()});
-  window.addEventListener("resize",resizeCanvas);
+  window.addEventListener("resize",()=>{if(scene==="portal"){resizeCanvas();if(reduceMotion)startVortex();}});
   window.addEventListener("portal3dready",()=>{
     if(!window.portal3d)return;
     window.portal3d.setPhase(scene==="walk"||scene==="slab"?scene:"off");
-    window.portal3d.step(stepCount/12);
+    if(scene==="walk")window.portal3d.step(stepCount/12);
     if(scene==="slab"&&snapshot){runeSignature="";renderSlab()}
   });
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden){sync();if(scene!=="portal")keepAwake();}});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){stopVortex();return;}sync();if(scene==="portal")startVortex();else keepAwake();});
   window.addEventListener("pagehide",releaseWake);
   if("serviceWorker" in navigator&&location.protocol==="https:"){
-    window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js").catch(()=>{});});
+    window.addEventListener("load",()=>{
+      const register=()=>navigator.serviceWorker.register("./sw.js").catch(()=>{});
+      if("requestIdleCallback" in window)requestIdleCallback(register,{timeout:2500});else setTimeout(register,800);
+    });
   }
-  document.body.classList.toggle('display-mode',displayMode);document.body.dataset.scene='portal';$('playerHud').classList.add('immersive-hidden');resizeCanvas();animateVortex(0);
+  document.body.classList.toggle('display-mode',displayMode);document.body.dataset.scene='portal';$('playerHud').classList.add('immersive-hidden');startVortex();
   try{
     const offline=JSON.parse(localStorage.getItem("larp_last_online_snapshot")||"null");
     const saved=Number(localStorage.getItem("larp_snapshot_saved_at"))||Date.now();
@@ -416,5 +439,10 @@
   window.CrossingPlayer={getSnapshot:()=>snapshot,getFocusedItem:()=>snapshot?.relics.find(r=>r.id===focusId),openRelic,closeRelic,showBoard:()=>stage('board'),getScene:()=>scene,playTone:chord,sync,isOnline:()=>connectionOnline,getPairCode,savePairCode,isDisplay:()=>displayMode,applySnapshot:s=>{snapshotEpoch++;connectionOnline=true;try{localStorage.setItem('larp_last_online_snapshot',JSON.stringify(s));localStorage.setItem('larp_snapshot_saved_at',String(Date.now()))}catch{}onSnapshot(s)}};
   window.addEventListener('resize',()=>{if(scene==='slab')renderSlab();if(scene==='board')renderBoard()});
   sync();setInterval(sync,2600);setInterval(updateClock,250);
+  // Warm only the player world after its first frame, never the TV display.
+  if(!displayMode){
+    const warm=()=>{if(scene==="portal"&&!document.hidden)loadWorld();};
+    if("requestIdleCallback" in window)requestIdleCallback(warm,{timeout:1600});else setTimeout(warm,350);
+  }
 })();
 

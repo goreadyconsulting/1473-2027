@@ -27,7 +27,7 @@ test('media and keeper finale are separate from player destruction',()=>{
 });
 test('offline shell includes event code, icon art and all locations',()=>{
  const sw=read('sw.js');
- for(const p of ['live-event.js','live-event.css','admin/live-event-admin.js','assets/icons/camera.png',...content.places.map(p=>'assets/locations/'+p.id+'.svg')])assert.ok(sw.includes('./'+p),p);
+ for(const p of ['live-event.js','live-event.css','admin/live-event-admin.js','assets/icons/camera.webp','assets/icons/relics.webp',...content.places.map(p=>'assets/locations/'+p.id+'.svg')])assert.ok(sw.includes('./'+p),p);
 });
 test('all shipped application scripts parse',()=>{
  for(const p of ['player.js','live-event.js','admin/admin.js','admin/live-event-admin.js','crossing-ui.js','sw.js'])assert.doesNotThrow(()=>new Function(read(p)),p);
@@ -42,4 +42,21 @@ test('cinematic runestone, board, recovery and read-only display are separate',(
  const html=read('index.html'),js=read('player.js'),world=read('world3d.js');
  for(const id of ['slabStage','boardStage','stoneRunes','reelPhoto','decisionPair'])assert.ok(html.includes('id="'+id+'"'));
  assert.match(world,/phase === "slab" \? "auto"/);assert.match(js,/persistJourney/);assert.match(js,/snapshotEpoch/);assert.match(js,/displayMode/);
+});
+
+test('fast icon copies preserve both originals and are substantially smaller',()=>{
+ for(const id of ['camera','relics']){
+  const png=fs.statSync(path.join(root,'assets/icons/'+id+'.png')).size;
+  const webp=fs.readFileSync(path.join(root,'assets/icons/'+id+'.webp'));
+  assert.equal(webp.toString('ascii',0,4),'RIFF');assert.equal(webp.toString('ascii',8,12),'WEBP');
+  assert.ok(webp.length<png*.3);
+ }
+ assert.match(read('crossing-ui.js'),/camera\.webp/);assert.match(read('crossing-ui.css'),/relics\.webp/);
+});
+test('static 3D shadows, batched walls and idle-only loading reduce render work',()=>{
+ const w=read('world3d.js'),p=read('player.js'),sw=read('sw.js');
+ assert.match(w,/shadowMap\.autoUpdate = false/);assert.match(w,/new THREE\.InstancedMesh\(parapetGeo/);
+ assert.match(w,/resolutionScale/);assert.match(p,/if\(displayMode\)return;\s*if\(!worldLoad\)worldLoad=import/);
+ assert.match(p,/stopVortex/);assert.match(sw,/versionedMedia.*cache\.match/gs);
+ assert.doesNotMatch(read('index.html'),/src="\.\/world3d\.js"/);
 });

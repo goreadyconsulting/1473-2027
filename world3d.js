@@ -8,28 +8,31 @@ import * as THREE from "./vendor/three.module.js";
 (() => {
   "use strict";
   const el = id => document.getElementById(id);
-  const clock = new THREE.Clock();
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x050a12);
   scene.fog = new THREE.FogExp2(0x09131e, 0.0085);
   const camera = new THREE.PerspectiveCamera(63, 1, 0.07, 650);
   camera.position.set(0, 1.85, 18);
   const renderer = new THREE.WebGLRenderer({
-    antialias: true,
+    antialias: false,
     alpha: false,
     powerPreference: "high-performance",
   });
   renderer.setClearColor(0x050a12, 1);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+  // Resolution is capped to a practical render budget and adapts to slow frames.
+  renderer.setPixelRatio(1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.36;
   renderer.shadowMap.enabled = true;
+  // Every shadow caster is static. Bake the shadow map once, not every frame.
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const canvas = renderer.domElement;
   canvas.id = "continuousWorld3D";
   canvas.className = "continuous-world-3d";
-  canvas.setAttribute("aria-label", "Ancient bridge and ten destinations");
+  canvas.setAttribute("aria-label", "Ancient bridge and eleven destinations");
   canvas.style.touchAction = "manipulation";
 
   // Deterministic surface noise — no repeating AI-art textures.
@@ -150,7 +153,7 @@ import * as THREE from "./vendor/three.module.js";
   key.target.position.set(0, 0, -28);
   scene.add(key.target);
   key.castShadow = true;
-  key.shadow.mapSize.set(1024, 2048);
+  key.shadow.mapSize.set(1024, 1024);
   Object.assign(key.shadow.camera, {left:-12,right:12,top:47,bottom:-47,near:.5,far:100});
   key.shadow.normalBias = .035;
   key.shadow.bias = -.0002;
@@ -206,17 +209,22 @@ import * as THREE from "./vendor/three.module.js";
     batch.castShadow=true;batch.receiveShadow=true;scene.add(batch);
   }
   const parapetGeo=weatheredBlock(.58,1.35,.48);
+  const parapetTransforms=[];
   for(let row=0;row<53;row++)for(const side of [-1,1]){
     const z=20-row*1.42;
     const courses=(row%11===4||row%13===7)?1:2;
     for(let course=0;course<courses;course++){
-      const block=new THREE.Mesh(parapetGeo,sideMat);
-      block.position.set(side*2.82+range(-.06,.06),.36+course*.45,z+range(-.06,.06));
-      block.rotation.set(range(-.035,.035),range(-.055,.055),side*range(-.035,.035));
-      block.scale.y=range(.88,1.08);block.castShadow=true;block.receiveShadow=true;
-      scene.add(block);
+      dummy.position.set(side*2.82+range(-.06,.06),.36+course*.45,z+range(-.06,.06));
+      dummy.rotation.set(range(-.035,.035),range(-.055,.055),side*range(-.035,.035));
+      dummy.scale.set(1,range(.88,1.08),1);
+      dummy.updateMatrix();parapetTransforms.push(dummy.matrix.clone());
     }
   }
+  // Same stone geometry and transforms, now in one draw call.
+  const parapetBatch=new THREE.InstancedMesh(parapetGeo,sideMat,parapetTransforms.length);
+  parapetTransforms.forEach((matrix,i)=>parapetBatch.setMatrixAt(i,matrix));
+  parapetBatch.castShadow=true;parapetBatch.receiveShadow=true;
+  scene.add(parapetBatch);
   // The broad landing physically joins the narrow bridge to the standing stone.
   const landing=new THREE.Mesh(new THREE.CylinderGeometry(7.2,6.6,1.5,14),sideMat);
   landing.position.set(0,-.82,-55.8);landing.receiveShadow=true;landing.castShadow=true;scene.add(landing);
@@ -528,6 +536,8 @@ import * as THREE from "./vendor/three.module.js";
   let frameId = null;
   let bobImpulse = 0;
   let stepSerial = 0;
+  let resolutionScale=1, slowFrames=0, renderWidth=0, renderHeight=0, pixelRatio=0;
+  const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function resize() {
     const parent = canvas.parentElement;
@@ -536,15 +546,27 @@ import * as THREE from "./vendor/three.module.js";
     const h = Math.max(1, parent.clientHeight);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    renderer.setSize(w, h, false);
+    const ratio=Math.max(.45,Math.min(window.devicePixelRatio||1,1.2,Math.sqrt(1500000/(w*h)))*resolutionScale);
+    if(Math.abs(ratio-pixelRatio)>.01){renderer.setPixelRatio(ratio);pixelRatio=ratio;}
+    if(w!==renderWidth||h!==renderHeight){renderer.setSize(w,h,false);renderWidth=w;renderHeight=h;}
   }
   function animate(t) {
-    frameId = requestAnimationFrame(animate);
-    if (phase === "off" || document.hidden) return;
-    const delta = Math.min(.08, Math.max(.001, (t - lastTick) / 1000 || .016));
-    lastTick = t;
-    progress += (goal - progress) * Math.min(1, delta * 5.4);
-    bobImpulse *= Math.pow(.06, delta);
+    frameId=null;
+    if(phase==="off"||document.hidden)return;
+    frameId=requestAnimationFrame(animate);
+    const movingNow=Math.abs(goal-progress)>.0005||Math.abs(bobImpulse)>.005;
+    const interval=movingNow?15:32;
+    if(lastTick&&t-lastTick<interval)return;
+    const elapsed=lastTick?t-lastTick:16.7;
+    const delta=Math.min(.25,Math.max(.001,elapsed/1000));
+    lastTick=t;
+    // Reduce render size only after sustained slow frames. Animation speed uses
+    // elapsed time, so low FPS no longer makes every footstep crawl.
+    if(elapsed>52)slowFrames++;else slowFrames=Math.max(0,slowFrames-1);
+    if(slowFrames>=10&&resolutionScale>.56){resolutionScale=Math.max(.55,resolutionScale*.83);slowFrames=0;resize();}
+    progress=reducedMotion?goal:progress+(goal-progress)*(1-Math.exp(-delta*8.8));
+    if(Math.abs(goal-progress)<.0005)progress=goal;
+    bobImpulse*=Math.pow(.025,delta);
     const baseZ = 17.5 - progress * 60 + (phase==="slab" ? Math.max(0,1-camera.aspect)*7 : 0);
     const moving=Math.min(1,Math.abs(goal-progress)*38);
     const stride=progress*60/1.35*Math.PI*2;
@@ -570,7 +592,7 @@ import * as THREE from "./vendor/three.module.js";
     renderer.render(scene, camera);
   }
   function ensureLoop() {
-    if (!frameId) frameId = requestAnimationFrame(animate);
+    if(!frameId&&phase!=="off"&&!document.hidden){lastTick=0;frameId=requestAnimationFrame(animate);}
   }
   function setPhase(next) {
     phase = next === "walk" || next === "slab" ? next : "off";
@@ -619,7 +641,15 @@ import * as THREE from "./vendor/three.module.js";
   }
   canvas.addEventListener("pointerdown", onPointer);
   window.addEventListener("resize", resize);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { lastTick = performance.now(); resize(); } });
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden){if(frameId)cancelAnimationFrame(frameId);frameId=null;}
+    else if(phase!=="off"){resize();ensureLoop();}
+  });
+  canvas.addEventListener("webglcontextlost",event=>{
+    event.preventDefault();
+    setPhase("off");document.body.classList.remove("world3d-ready");
+    window.portal3d=null;canvas.remove();
+  });
   // Allows physical tap-target QA on real screens and automated visual regression.
   function getRuneCenters() {
     const bounds = canvas.getBoundingClientRect();
@@ -632,7 +662,9 @@ import * as THREE from "./vendor/three.module.js";
       };
     });
   }
-  const api = { setPhase, step, setLocations, resize, getRuneCenters, get active() { return phase !== "off"; } };
+  const api = { setPhase, step, setLocations, resize, getRuneCenters,
+    getRenderStats:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,pixelRatio,shadowAutoUpdate:renderer.shadowMap.autoUpdate,parapetBlocks:parapetTransforms.length}),
+    get active() { return phase !== "off"; } };
   document.body.classList.add("world3d-ready");
   window.portal3d = api;
   window.dispatchEvent(new Event("portal3dready"));
