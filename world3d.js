@@ -224,14 +224,14 @@ import * as THREE from "./vendor/three.module.js";
           float y=d.y,az=atan(d.x,-d.z);
           vec3 c=mix(vec3(.42,.31,.59),vec3(.039,.049,.14),smoothstep(-.035,.72,y));
           c=mix(vec3(.075,.096,.22),c,smoothstep(-.58,-.045,y));
-          float horizon=exp(-pow((y+.015)*5.5,2.0));
+          float horizon=exp(-pow(abs(y+.015)*5.5,2.0));
           c+=vec3(.13,.16,.19)*horizon;
           float wave=.22+.13*sin(az*2.5-1.0)+.047*sin(az*7.0);
-          float ribbon=exp(-pow((y-wave)*12.0,2.0))*(.48+.42*sin(az*3.5+1.1));
-          float fold=exp(-pow((y-wave-.078-.04*sin(az*10.0))*20.0,2.0));
+          float ribbon=exp(-pow(abs(y-wave)*12.0,2.0))*(.48+.42*sin(az*3.5+1.1));
+          float fold=exp(-pow(abs(y-wave-.078-.04*sin(az*10.0))*20.0,2.0));
           c+=vec3(.12,.31,.32)*ribbon+vec3(.19,.10,.31)*fold*.64;
           float clouds=.5+.5*sin(az*7.6+y*22.0+1.5*sin(az*13.0-y*8.0));
-          c+=vec3(.075,.10,.18)*clouds*exp(-pow((y+.14)*7.0,2.0));
+          c+=vec3(.075,.10,.18)*clouds*exp(-pow(abs(y+.14)*7.0,2.0));
           gl_FragColor=vec4(c,1.0);
         }`
     }));
