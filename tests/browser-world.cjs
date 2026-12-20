@@ -78,7 +78,8 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
  await player.waitForSelector('#slabStage.active');
  assert.equal(await player.locator('.stone-rune').count(),11);
  await player.waitForFunction(()=>window.portal3d?.getRuneCenters().length===11);
- await player.waitForTimeout(1400);
+ await player.waitForTimeout(900);
+ const stats=await player.evaluate(()=>window.portal3d.getRenderStats());assert.equal(stats.shadowAutoUpdate,false);assert.ok(stats.parapetBlocks>150);assert.ok(stats.calls>0&&stats.calls<150,JSON.stringify(stats));console.log('Optimized runestone render statistics: '+JSON.stringify(stats));
  await player.screenshot({path:'browser-artifacts/01-runestone.png'});
  const centers=await player.evaluate(()=>window.portal3d.getRuneCenters());
  assert.ok(centers.every(p=>p.x>0&&p.x<1024&&p.y>0&&p.y<768),JSON.stringify(centers));
@@ -119,7 +120,7 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
  assert.equal(await phone.locator('#keeperPlayerCode').inputValue(),getPairCode());
  await phone.screenshot({path:'browser-artifacts/04-keeper.png',fullPage:false});
  tv=await ctx.newPage({});await tv.setViewportSize({width:1920,height:1080});await tv.goto('http://127.0.0.1:8080/?display=1');await tv.waitForSelector('#boardStage.active');
- assert.equal(await tv.locator('.object-tile').count(),11);assert.equal(await tv.locator('#backToRunestone').isVisible(),false);
+ assert.equal(await tv.locator('.object-tile').count(),11);assert.equal(await tv.locator('#backToRunestone').isVisible(),false);assert.equal(await tv.evaluate(()=>Boolean(window.portal3d)),false);
  await phone.locator('#startBtn').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().session.status==='running');await sync();
  async function destroyPlayer(id,cancel=false){
   await player.locator('.object-tile[data-item-id="'+id+'"]').click();await player.locator('#destroyItem').click();await player.waitForSelector('#decisionDialog[open]');

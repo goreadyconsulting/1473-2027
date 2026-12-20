@@ -42,9 +42,13 @@ Open the player on the iPad before the event and touch the portal to enable soun
 
 The isolated Supabase schema is larp_portal. Public state and commands use the larp-portal Edge Function. Keeper and player RPCs are service-only; the gateway validates command types, keeper authentication, player access code and explicit confirmations bound to the current run. The player code is derived server-side from a keyed HMAC and has 144 bits of entropy. No database service key is shipped to browsers.
 
-Canonical content: portal-content.json. Artwork: assets/icons/relics.png and assets/icons/camera.png. Eleven location symbols are in assets/locations. Legacy cached seven-location clients remain supported by the default API view; current clients request ?view=inventory.
+Canonical content: portal-content.json. Artwork: original assets/icons/relics.png and assets/icons/camera.png; the app uses the compressed WebP copies. Eleven location symbols are in assets/locations. Legacy cached seven-location clients remain supported by the default API view; current clients request ?view=inventory.
 
 Migrations are versioned in supabase/migrations. The original setup and historic data migrations in supabase/larp_portal precede these upgrades; do not rerun old destructive seeds over a live game. The deployed keeper key is unchanged.
+
+## Performance
+
+The 3D bridge uses instanced stone walls, a static shadow map, adaptive rendering resolution and reduced idle frame rate. The TV display never loads the 3D engine. Scene fades and three-shot reels are shorter, and versioned media uses cache-first delivery after the initial online load. Game timings and keeper controls remain unchanged.
 
 ## Verification
 

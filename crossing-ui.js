@@ -27,7 +27,7 @@
   function icon(node,id,label=''){
     const index=items.indexOf(id);
     node.classList.add('item-icon');node.dataset.itemId=id;
-    node.style.backgroundImage=id==='camera'?'url("'+base+'assets/icons/camera.png")':index<0?'url("'+base+'assets/locations/relic.svg")':'';
+    node.style.backgroundImage=id==='camera'?'url("'+base+'assets/icons/camera.webp")':index<0?'url("'+base+'assets/locations/relic.svg")':'';
     node.style.backgroundSize=id==='camera'||index<0?'contain':'';node.style.backgroundPosition=id==='camera'||index<0?'center':'';
     node.style.setProperty('--icon-x',`${Math.max(0,index)%5*25}%`);
     node.style.setProperty('--icon-y',index>=5?'100%':'0%');
