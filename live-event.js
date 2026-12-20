@@ -14,7 +14,7 @@ function actions(){
 }
 function dismiss(){pending=null;if($('decisionDialog').open)$('decisionDialog').close()}
 function decide(command){
- const item=player.getFocusedItem();if(!item?.active||busy||!state||player.isDisplay()||!player.isOnline())return;
+ const item=player.getFocusedItem();if(!item?.active||busy||!state||!player.isOnline())return;
  pending={command,item_id:item.id,run_id:state.session.run_id,challenge_id:state.malfunction?.id||null};
  $('decisionTitle').textContent=command==='destroy'?'Destroy '+item.name+'?':'Bring back '+item.name+'?';
  $('decisionText').textContent=command==='destroy'?'This object will disappear from the available choices. Only the keeper can restore it.':'This confirms the object for transfer to 1473. The keeper controls when the portal closes.';

@@ -3,19 +3,16 @@
   "use strict";
   const API = "https://mmheljndcdhzzuobjaxz.supabase.co/functions/v1/larp-portal?view=inventory";
   const $ = id => document.getElementById(id);
-  const stages = ["portal","walk","slab","board","reel","place","relic"];
+  const stages = ["portal","walk","slab","board","place","relic"];
   let scene="portal",snapshot=null,runId=null,journeyVersion=null,seenEventId=null,placeId=null,focusId=null;
-  let stepCount=0,reelTimeouts=[],lossQueue=[],lossBusy=false,reelInFlight=false,updating=false;
+  let stepCount=0,lossQueue=[],lossBusy=false,updating=false;
   let audio=null,wakeLock=null,frameRequest=0,lastFrame=0,portalDrawWidth=0,portalDrawHeight=0;
   const canvas=$("portalCanvas"),ctx=canvas.getContext("2d",{alpha:false});
-  // The vortex is blended at low opacity over a detailed still, so a much
-  // smaller canvas preserves the look while avoiding expensive full-screen paint.
+  // Draw the procedural vortex at a bounded resolution for responsiveness.
   const deviceCap=(w,h)=>Math.min(window.devicePixelRatio||1,.85,Math.sqrt(540000/Math.max(1,w*h)));
-  const REEL_FRAME_MS=1500;
   let worldLoad=null;
   function loadWorld(){
-    if(displayMode)return;
-    if(!worldLoad)worldLoad=import("./world3d.js").catch(()=>{/* use the built-in photographic and accessible rune fallback */});
+    if(!worldLoad)worldLoad=import("./world3d.js").catch(()=>{/* use the built-in geometric and accessible rune fallback */});
     return worldLoad;
   }
   const ui=window.CrossingUI,gameClock=ui.createClock();
@@ -23,7 +20,6 @@
   let inventorySignature='',locationsSignature='',runeSignature='',placeSignature='',focusSignature='',snapshotEpoch=0,restoredJourney=false;
   const JOURNEY_KEY='larp_journey_v2';
   const PAIR_KEY='larp_player_pair_v1';
-  const displayMode=new URLSearchParams(location.search).get('display')==='1';
   function persistJourney(){
     if(!runId)return;
     try{sessionStorage.setItem(JOURNEY_KEY,JSON.stringify({runId,journeyVersion,scene,stepCount,placeId,focusId,focusReturn}));}catch{}
@@ -52,12 +48,11 @@
   function itemTitle(item){return String(item.name).replace(/ \(.*\)$/,'');}
   function stage(next){
     if(!stages.includes(next))return;
-    if(scene==="reel"&&next!=="reel")cancelReel();
     scene=next;
     document.body.dataset.scene=next;
-    const immersive=['portal','walk','reel'].includes(next);
+    const immersive=['portal','walk'].includes(next);
     $("playerHud").classList.toggle("immersive-hidden",immersive);
-    $("inventoryToggle").hidden=immersive||next==="board"||displayMode;
+    $("inventoryToggle").hidden=immersive||next==="board";
     if(next==="board")renderBoard();
     stages.forEach(x=>$(x+"Stage").classList.toggle("active",x===next));
     if(next==="place")renderPlace();
@@ -116,9 +111,6 @@
     $("walkPath").style.setProperty("--walk-scale",String(1+.62*progress));
     $("walkPath").style.setProperty("--step-shift",String(-8*progress)+"px");
     $("walkMonolith").style.setProperty("--monolith-scale",String(.31+2.3*progress));
-    // Perspective pushes into the original photoreal walkway plate as each step lands.
-    $("walkCamera").querySelector(".void-sky").style.setProperty("--photo-walk-zoom",String(1.08+.9*progress));
-    $("walkCamera").querySelector(".void-sky").style.setProperty("--photo-walk-shift",String(4*progress)+"px");
     if(window.portal3d)window.portal3d.step(progress);
   }
   function walk(){
@@ -149,11 +141,11 @@
     const signature=JSON.stringify([snapshot.places,snapshot.relics]);if(signature===locationsSignature)return;locationsSignature=signature;
     wheel.style.setProperty('--columns',String(Math.max(1,Math.min(6,alive.length))));
     wheel.style.setProperty('--portrait-columns',String(Math.max(1,Math.min(3,alive.length))));wheel.dataset.count=String(alive.length);
-    setLabel('boardSummary',alive.length+' of '+snapshot.relics.length+' objects remain.'+(displayMode?'':' Inspect an object to decide its fate.'));
+    setLabel('boardSummary',alive.length+' of '+snapshot.relics.length+' objects remain. Inspect an object to decide its fate.');
     wheel.replaceChildren();
     for(const item of alive){
       const loc=snapshot.places.find(p=>p.id===item.place_id),button=document.createElement('button');
-      button.type='button';button.className='location-card object-tile';button.dataset.itemId=item.id;button.dataset.placeId=item.place_id;button.setAttribute('aria-label',item.name);if(displayMode){button.setAttribute('aria-disabled','true');button.tabIndex=-1;}
+      button.type='button';button.className='location-card object-tile';button.dataset.itemId=item.id;button.dataset.placeId=item.place_id;button.setAttribute('aria-label',item.name);
       const origin=document.createElement('small');origin.className='object-location';origin.textContent=loc?.name||'Unknown destination';
       const title=document.createElement('strong');title.textContent=itemTitle(item);
       const summary=document.createElement('span');summary.className='object-summary';summary.textContent=item.short_description||item.power?.split('. ')[0]||'';
@@ -161,37 +153,14 @@
     }
     if(!alive.length){const text=document.createElement('p');text.textContent='The keeper is preparing the next transmission.';wheel.appendChild(text)}
   }
-  function cancelReel(){for(const t of reelTimeouts)clearTimeout(t);reelTimeouts=[];reelInFlight=false;}
   function choose(id){
     if(!snapshot||!snapshot.places.some(x=>x.id===id))return;
-    placeId=id;chord([196,293.66,392],.037,.95);
-    stage("reel");startReel();
-  }
-  const photoPlaces=new Set(['iron','glasswind','emberfall','sanctum','verdant','bleakwater','stormglass']);
-  const newPhotoPlaces=new Set(['pharmacy','outdoors','garden','studio']);
-  function frames(loc){
-    if(photoPlaces.has(loc.id))return [1,2,3].map(n=>'./assets/story-venues/'+loc.id+'-'+n+'.webp');
-    if(newPhotoPlaces.has(loc.id))return [1,2,3].map(()=> './assets/story-venues/'+loc.id+'.jpg');
-    return [];
-  }
-  function startReel(){
-    cancelReel();reelInFlight=true;
-    const loc=snapshot?.places.find(x=>x.id===placeId);
-    if(!loc){stage('slab');return;}
-    const shots=frames(loc),photo=$('reelPhoto'),icon=$('reelImage');$('reelLocationName').textContent=loc.name;
-    photo.hidden=!shots.length;icon.hidden=!!shots.length;
-    // Download/decode the following frames during the first shot, not during the cut.
-    for(const url of new Set(shots.slice(1))){if(url!==shots[0]){const next=new Image();next.src=url;next.decode?.().catch(()=>{});}}
-    if(!shots.length){ui.locationIcon(icon,loc.id,loc.name);reelTimeouts.push(setTimeout(()=>{if(scene==='reel')stage('place')},1200));return}
-    shots.forEach((url,i)=>{
-      const show=()=>{if(scene!=='reel')return;photo.hidden=false;icon.hidden=true;
-        photo.src=url;photo.dataset.shot=String(i);photo.classList.remove('changing');void photo.offsetWidth;photo.classList.add('changing');
-        $('reelProgress').textContent=Array.from({length:shots.length},(_,n)=>n===i?'●':'○').join(' ');
-      };
-      if(i===0)show();else reelTimeouts.push(setTimeout(show,i*REEL_FRAME_MS));
-    });
-    photo.onerror=()=>{photo.hidden=true;icon.hidden=false;ui.locationIcon(icon,loc.id,loc.name)};
-    reelTimeouts.push(setTimeout(()=>{if(scene==='reel')stage('place')},shots.length*REEL_FRAME_MS));
+    placeId=id;
+    const available=snapshot.relics.filter(r=>r.place_id===id&&r.active);
+    // Skip the photo reel and extra location tap: the normal one-object rune
+    // goes directly to its emoji and lore. Keep a list for custom multi-object locations.
+    if(available.length===1){openRelic(available[0].id);return;}
+    stage("place");
   }
   function renderPlace(){
     const loc=snapshot?.places.find(p=>p.id===placeId);
@@ -200,7 +169,6 @@
     if(signature===placeSignature)return;placeSignature=signature;
     $('placeName').textContent=loc.name;$('placeDescription').textContent=loc.description||'';
     ui.locationIcon($('placeEmblem'),loc.id,'');
-    const shots=frames(loc);$('placeBackground').style.setProperty('--place-photo',shots.length?'url("'+shots.at(-1)+'")':'none');
     const gallery=$('relicGallery');gallery.replaceChildren();
     for(const item of snapshot.relics.filter(o=>o.place_id===placeId&&o.active)){
       const b=document.createElement('button');b.type='button';b.className='relic-card'+(item.active?'':' eliminated');b.setAttribute('aria-label',item.name);
@@ -225,9 +193,8 @@
     $('itemState').classList.toggle('eliminated',!item.active);
   }
   function openRelic(id){
-    if(displayMode)return;
     const item=snapshot?.relics.find(r=>r.id===id&&r.active);if(!item)return;
-    if(scene!=='relic')focusReturn=scene==='reel'?'place':scene;
+    if(scene!=='relic')focusReturn=scene;
     focusId=id;chord([220,330,440],.02,.55);renderFocus();stage('relic');
   }
   function closeRelic(){if(scene==='relic'){focusId=null;stage(snapshot?.malfunction||snapshot?.session.phase==='final_choice'?'board':focusReturn||'place')}}
@@ -279,7 +246,7 @@
     gameClock.update(s.session,performance.now(),cachedAge);
     renderInventory();updateClock();
     if(newRun||sceneReset){
-      cancelReel();lossQueue=[];lossBusy=false;$("lossOverlay").hidden=true;$("finalOverlay").hidden=true;
+      lossQueue=[];lossBusy=false;$("lossOverlay").hidden=true;$("finalOverlay").hidden=true;
       focusId=null;placeId=null;stepCount=0;seenEventId=null;stage("portal");
       if($("inventoryDialog").open)$("inventoryDialog").close();
     }
@@ -288,8 +255,7 @@
     if(!restoredJourney){
       restoredJourney=true;
       const saved=readJourney();
-      if(displayMode){stage('board')}
-      else if(saved?.runId===runId&&saved?.journeyVersion===journeyVersion&&stages.includes(saved.scene)){
+      if(saved?.runId===runId&&saved?.journeyVersion===journeyVersion&&(stages.includes(saved.scene)||saved.scene==='reel')){
         stepCount=Math.max(0,Math.min(12,Number(saved.stepCount)||0));placeId=saved.placeId;focusId=saved.focusId;focusReturn=saved.focusReturn||'board';
         updateWalk();let target=saved.scene==='reel'?'place':saved.scene;
         if(target==='relic'&&!s.relics.some(r=>r.id===focusId&&r.active))target='board';
@@ -297,7 +263,6 @@
         if(target==='relic')renderFocus();stage(target);
       }
     }
-    if(displayMode&&scene!=='board')stage('board');
     const sorted=(s.events||[]).slice().sort((a,b)=>Number(a.id)-Number(b.id));
     if(seenEventId===null){
       seenEventId=sorted.length?Number(sorted[sorted.length-1].id):0;
@@ -340,7 +305,7 @@
   const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
   function stopVortex(){if(frameRequest)cancelAnimationFrame(frameRequest);frameRequest=0;}
   function startVortex(){
-    if(displayMode||scene!=="portal"||document.hidden||!ctx||frameRequest)return;
+    if(scene!=="portal"||document.hidden||!ctx||frameRequest)return;
     resizeCanvas();lastFrame=0;frameRequest=requestAnimationFrame(animateVortex);
   }
   function animateVortex(time){
@@ -396,18 +361,6 @@
   $("portalStage").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();enter();}});
   $("walkStage").addEventListener("pointerdown",walk);
   $("walkStage").addEventListener("keydown",e=>{if(e.key==="ArrowUp"||e.key===" "||e.key==="Enter"){e.preventDefault();walk();}});
-  // Skip the reel on any screen touch, even when full-screen film layers cover the stage.
-  window.addEventListener("pointerdown",event=>{
-    if(scene!=="reel")return;
-    // Consume the same physical tap before the photo scene is replaced.
-    // Without this, iPad synthesizes a click on the relic underneath and
-    // immediately opens its close-up instead of showing the location.
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    cancelReel();
-    setTimeout(()=>{if(scene==="reel")stage("place");},160);
-  },{capture:true,passive:false});
-  $('skipReel').addEventListener('click',()=>{if(scene==='reel')stage('place')});
   $('stoneBrowse').addEventListener('click',()=>stage('board'));
   $('backToRunestone').addEventListener('click',()=>stage('slab'));
   $("backToStone").addEventListener("click",e=>{e.stopPropagation();chord([196,294],.025,.7);stage("slab");});
@@ -430,19 +383,17 @@
       if("requestIdleCallback" in window)requestIdleCallback(register,{timeout:2500});else setTimeout(register,800);
     });
   }
-  document.body.classList.toggle('display-mode',displayMode);document.body.dataset.scene='portal';$('playerHud').classList.add('immersive-hidden');startVortex();
+  document.body.dataset.scene='portal';$('playerHud').classList.add('immersive-hidden');startVortex();
   try{
     const offline=JSON.parse(localStorage.getItem("larp_last_online_snapshot")||"null");
     const saved=Number(localStorage.getItem("larp_snapshot_saved_at"))||Date.now();
     if(offline&&offline.ok)onSnapshot(offline,Math.max(0,Date.now()-saved)/1000);
   }catch{}
-  window.CrossingPlayer={getSnapshot:()=>snapshot,getFocusedItem:()=>snapshot?.relics.find(r=>r.id===focusId),openRelic,closeRelic,showBoard:()=>stage('board'),getScene:()=>scene,playTone:chord,sync,isOnline:()=>connectionOnline,getPairCode,savePairCode,isDisplay:()=>displayMode,applySnapshot:s=>{snapshotEpoch++;connectionOnline=true;try{localStorage.setItem('larp_last_online_snapshot',JSON.stringify(s));localStorage.setItem('larp_snapshot_saved_at',String(Date.now()))}catch{}onSnapshot(s)}};
+  window.CrossingPlayer={getSnapshot:()=>snapshot,getFocusedItem:()=>snapshot?.relics.find(r=>r.id===focusId),openRelic,closeRelic,showBoard:()=>stage('board'),getScene:()=>scene,playTone:chord,sync,isOnline:()=>connectionOnline,getPairCode,savePairCode,applySnapshot:s=>{snapshotEpoch++;connectionOnline=true;try{localStorage.setItem('larp_last_online_snapshot',JSON.stringify(s));localStorage.setItem('larp_snapshot_saved_at',String(Date.now()))}catch{}onSnapshot(s)}};
   window.addEventListener('resize',()=>{if(scene==='slab')renderSlab();if(scene==='board')renderBoard()});
   sync();setInterval(sync,2600);setInterval(updateClock,250);
-  // Warm only the player world after its first frame, never the TV display.
-  if(!displayMode){
-    const warm=()=>{if(scene==="portal"&&!document.hidden)loadWorld();};
-    if("requestIdleCallback" in window)requestIdleCallback(warm,{timeout:1600});else setTimeout(warm,350);
-  }
+  // Warm the player world after its first frame.
+  const warm=()=>{if(scene==="portal"&&!document.hidden)loadWorld();};
+  if("requestIdleCallback" in window)requestIdleCallback(warm,{timeout:1600});else setTimeout(warm,350);
 })();
 

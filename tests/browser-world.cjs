@@ -4,9 +4,11 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
 (async()=>{
  fs.mkdirSync('browser-artifacts',{recursive:true});
  const browser=await chromium.launch({headless:true,...(process.env.CROSSING_CHROMIUM?{executablePath:process.env.CROSSING_CHROMIUM}:{channel:'chrome'}),args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--no-sandbox']});
- let player,phone,tv;
+ let player,phone;
  try{
  const ctx=await browser.newContext({viewport:{width:1024,height:768},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+ const pictureRequests=[];
+ ctx.on('request',req=>{if(/\/assets\/(icons|story-venues|cinematics|textures|locations|world)\//.test(req.url()))pictureRequests.push(req.url())});
  const errors=[],commands=[],events=[];let online=true,run=1,journey=1,status='ready',phase='exploring',finalId=null,elapsed=0,anchor=Date.now(),malfunction=null,glitch=null,transferStart=0;
  const settings={duration_seconds:28800,malfunction_seconds:120,failure_losses:2,final_choice_seconds:27600,random_glitches:true,glitch_min_seconds:180,glitch_max_seconds:480,schedule:content.rules.schedule};
  const relics=content.relics.map(r=>({...r,power:r.description,catch:r.downside,active:true,archived:false}));
@@ -84,17 +86,15 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
  const centers=await player.evaluate(()=>window.portal3d.getRuneCenters());
  assert.ok(centers.every(p=>p.x>0&&p.x<1024&&p.y>0&&p.y<768),JSON.stringify(centers));
  const first=centers.find(p=>p.id==='glasswind');await player.touchscreen.tap(first.x,first.y);
- await player.waitForSelector('#reelStage.active');await player.waitForFunction(()=>document.querySelector('#reelPhoto').naturalWidth>0);
- const shot=await player.locator('#reelPhoto').getAttribute('src');assert.match(shot,/glasswind-1/);
- await player.waitForFunction(()=>document.querySelector('#reelPhoto').getAttribute('src').includes('glasswind-2'));
- await player.screenshot({path:'browser-artifacts/02-destination.png'});
- await player.waitForSelector('#placeStage.active');assert.equal(await player.locator('#placeName').textContent(),'LIDL Store');
- await player.locator('#relicGallery .relic-card').click();await player.waitForSelector('#relicStage.active');
+ await player.waitForSelector('#relicStage.active');
  assert.match(await player.locator('#itemName').textContent(),/Great Softness/);
+ assert.match(await player.locator('#itemLocation').textContent(),/LIDL Store/);
+ assert.equal(await player.locator('#relicHero').textContent(),'🧻');
+ await player.screenshot({path:'browser-artifacts/02-direct-object.png'});
  await player.reload({waitUntil:'networkidle'});await player.waitForSelector('#relicStage.active');
  assert.match(await player.locator('#itemName').textContent(),/Great Softness/);
- await player.locator('#closeRelic').click();await player.locator('#backToStone').click();
- await player.locator('#stoneBrowse').click();await player.waitForSelector('#boardStage.active');assert.equal(await player.locator('.object-tile').count(),11);
+ await player.locator('#closeRelic').click();await player.waitForSelector('#slabStage.active');
+ await player.locator('#stoneBrowse').click();await player.waitForSelector('#boardStage.active');assert.equal(await player.locator('.object-tile').count(),11);assert.deepEqual(await player.locator('.object-tile .item-icon').allTextContents(),['📱','🧻','📖','🩺','🗺️','🔫','🔦','🛡️','💧','🌱','📷']);
  await player.screenshot({path:'browser-artifacts/03-board.png'});
  async function sync(){await player.evaluate(()=>window.CrossingPlayer.sync());await player.waitForTimeout(250)}
  async function boardFit(){
@@ -112,15 +112,15 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
  assert.equal(await player.evaluate(()=>Boolean(document.elementFromPoint(512,384)?.closest('#relicStage'))),true,'The expanded item must be visually above the board');
  await player.screenshot({path:'browser-artifacts/06-object.png'});
  await player.locator('#closeRelic').click();
- console.log('Tablet, portrait and TV board layouts and all eleven icons verified.');
+ console.log('Tablet, portrait and desktop board layouts and all eleven emoji verified.');
  await phone.goto('http://127.0.0.1:8080/admin/',{waitUntil:'networkidle'});
  await phone.locator('#accessCode').fill('invalid-key-value');await phone.locator('#loginForm button').click();await phone.waitForFunction(()=>document.querySelector('#authFeedback').textContent.includes('not recognised'));
  await phone.locator('#accessCode').fill('integration-only-keeper-key');await phone.locator('#loginForm button').click();await phone.waitForSelector('#dashboard:not([hidden])');
  await phone.locator('#revealPlayerCode').click();await phone.waitForSelector('#playerAccessPanel:not([hidden])');
  assert.equal(await phone.locator('#keeperPlayerCode').inputValue(),getPairCode());
  await phone.screenshot({path:'browser-artifacts/04-keeper.png',fullPage:false});
- tv=await ctx.newPage({});await tv.setViewportSize({width:1920,height:1080});await tv.goto('http://127.0.0.1:8080/?display=1');await tv.waitForSelector('#boardStage.active');
- assert.equal(await tv.locator('.object-tile').count(),11);assert.equal(await tv.locator('#backToRunestone').isVisible(),false);assert.equal(await tv.evaluate(()=>Boolean(window.portal3d)),false);
+ assert.equal(await phone.locator('#tvViewerLink').count(),0);
+ assert.equal(await phone.locator('[data-item-id="camera"] .item-icon').textContent(),'📷');
  await phone.locator('#startBtn').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().session.status==='running');await sync();
  async function destroyPlayer(id,cancel=false){
   await player.locator('.object-tile[data-item-id="'+id+'"]').click();await player.locator('#destroyItem').click();await player.waitForSelector('#decisionDialog[open]');
@@ -163,7 +163,7 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
  transferStart-=11000;await sync();await player.waitForSelector('#transferCurtain.closed');assert.equal(await player.locator('#transferCurtain').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(0, 0, 0)');
  await phone.locator('#resetBtn').click();await phone.waitForFunction(()=>window.CrossingKeeper.getState().session.status==='ready');await sync();await player.waitForSelector('#portalStage.active');assert.equal(await player.locator('#transferCurtain').isVisible(),false);
  assert.equal(await player.locator('#playerTimer').textContent(),'08:00:00');
- assert.deepEqual(errors,[]);assert.ok(commands.includes('choose_final'));assert.ok(commands.includes('close_portal'));
+ assert.deepEqual(pictureRequests,[],'No default journey picture downloads');assert.deepEqual(errors,[]);assert.ok(commands.includes('choose_final'));assert.ok(commands.includes('close_portal'));
  assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Phone console must not overflow horizontally');
  console.log('Item CRUD, preserved settings drafts, editable media, protected last object, keeper-controlled transfer and restart verified.');
  await player.screenshot({path:'browser-artifacts/portal-ready.png'});await phone.screenshot({path:'browser-artifacts/keeper-phone.png',fullPage:true});

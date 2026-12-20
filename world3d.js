@@ -117,37 +117,7 @@ import * as THREE from "./vendor/three.module.js";
     blending: THREE.AdditiveBlending, depthWrite: false,
   });
 
-  // Replace initial procedural backup maps with photographic medieval masonry
-  // once locally bundled licensed textures are ready.
-  const texLoader=new THREE.TextureLoader();
-  texLoader.load("./assets/textures/stone-masonry.webp",tex=>{
-    tex.colorSpace=THREE.SRGBColorSpace;
-    tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
-    tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-    const materials=[groundMat,sideMat,darkStone];
-    materials.forEach((mat,i)=>{
-      const copy=tex.clone();
-      copy.wrapS=copy.wrapT=THREE.RepeatWrapping;
-      copy.repeat.set(i===2?.34:1,i===2?.34:1);
-      copy.colorSpace=THREE.SRGBColorSpace;
-      copy.anisotropy=tex.anisotropy;
-      copy.needsUpdate=true;
-      mat.map=copy;
-      mat.needsUpdate=true;
-    });
-  },undefined,()=>{/* the procedural stone texture is the offline fallback */});
-  texLoader.load("./assets/textures/stone-height.webp",tex=>{
-    tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
-    [groundMat,sideMat,darkStone].forEach((mat,i)=>{
-      const copy=tex.clone();
-      copy.wrapS=copy.wrapT=THREE.RepeatWrapping;
-      copy.repeat.set(i===2?.34:1,i===2?.34:1);
-      copy.needsUpdate=true;
-      mat.bumpMap=copy;
-      mat.bumpScale=i===2?.105:.045;
-      mat.needsUpdate=true;
-    });
-  });
+  // Keep the original generated stone textures: no downloaded picture assets.
   const key = new THREE.DirectionalLight(0xb5cad7, 2.6);
   key.position.set(-18, 26, -7);
   key.target.position.set(0, 0, -28);

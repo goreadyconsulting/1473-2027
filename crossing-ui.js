@@ -8,6 +8,9 @@
   const items=['smartphone','toilet','history','medical','worldmap','firearm','led','condoms','filter','seeds','camera'];
   const locations=['iron','glasswind','emberfall','sanctum','verdant','bleakwater','stormglass','pharmacy','outdoors','garden','studio'];
   const categories=['Communication','Comfort','Knowledge','Healing','Navigation','Weapon','Light','Protection','Survival','Harvest','Memory'];
+  const emojis=['📱','🧻','📖','🩺','🗺️','🔫','🔦','🛡️','💧','🌱','📷'];
+  const destinationEmojis=['📱','🛒','📚','🏥','✈️','🛍️','🚦','💊','🏕️','🌱','📷'];
+  const emoji=id=>emojis[items.indexOf(id)]||'📦';
   function formatTime(seconds){
     const n=Math.max(0,Math.ceil(Number(seconds)||0));
     return [Math.floor(n/3600),Math.floor(n%3600/60),n%60].map(v=>String(v).padStart(2,'0')).join(':');
@@ -23,24 +26,19 @@
       seconds(now){return Math.max(0,remaining-(running?Math.max(0,now-anchor)/1000:0));}
     };
   }
-  const base=typeof document==='object'?new URL('./',document.currentScript?.src||location.href).href:'';
   function icon(node,id,label=''){
-    const index=items.indexOf(id);
     node.classList.add('item-icon');node.dataset.itemId=id;
-    node.style.backgroundImage=id==='camera'?'url("'+base+'assets/icons/camera.webp")':index<0?'url("'+base+'assets/locations/relic.svg")':'';
-    node.style.backgroundSize=id==='camera'||index<0?'contain':'';node.style.backgroundPosition=id==='camera'||index<0?'center':'';
-    node.style.setProperty('--icon-x',`${Math.max(0,index)%5*25}%`);
-    node.style.setProperty('--icon-y',index>=5?'100%':'0%');
+    node.textContent=emoji(id);
     node.setAttribute('role','img');node.setAttribute('aria-label',label||id);
     return node;
   }
   function createIcon(id,label){return icon(document.createElement('span'),id,label);}
   function locationIcon(node,id,label=''){
-    node.replaceChildren();
-    const img=document.createElement('img');
-    img.src=(location.pathname.includes('/admin/')?'../':'./')+'assets/locations/'+(locations.includes(id)?id:'relic')+'.svg';
-    img.alt=label;img.draggable=false;node.appendChild(img);return node;
+    node.textContent=destinationEmojis[locations.indexOf(id)]||'📍';
+    node.dataset.locationId=id;
+    if(label)node.setAttribute('aria-label',label);
+    return node;
   }
-  return {items,locations,formatTime,createClock,icon,createIcon,locationIcon,
+  return {items,locations,formatTime,createClock,emoji,icon,createIcon,locationIcon,
     category:id=>categories[items.indexOf(id)]||'Relic'};
 });

@@ -36,4 +36,3 @@ html,body{background:#100b19}.admin-shell{background:radial-gradient(ellipse at 
 .clock-card{background:radial-gradient(ellipse at 50% -40%,#b582d832,transparent 72%),linear-gradient(135deg,#302038,#17101f)!important;border-color:#ad88b966!important}.clock-top,.clock-bottom small{color:#c6a8d5}.hour-mark{background:#281a35;border-color:#735682;color:#c4aed0}.hour-mark.done{background:#b58dcf;color:#211327;border-color:#d0b4e1}
 .keeper-cue{font-size:12px;line-height:1.5;color:#e5d2ac;background:#c4a16913;border-left:2px solid #c4a169;padding:10px 12px;margin:12px 0}
 #keeperPlayerCode{font-family:ui-monospace,monospace;letter-spacing:.03em;user-select:all;-webkit-user-select:all}
-#tvViewerLink{color:#f0cea2;text-decoration:underline}
