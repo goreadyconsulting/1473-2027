@@ -3,7 +3,7 @@
 Player: https://goreadyconsulting.github.io/1473-2027/
 Keeper: https://goreadyconsulting.github.io/1473-2027/admin/
 
-A fullscreen wordless purple portal and touch-driven, continuous 3D stone walkway lead to an interactive runestone with eleven 2027 destinations. Tap a rune to inspect its object directly: native emoji, location, lore and limitation. Use View All Objects / Inventory for the complete board. No picture reels, photographic backgrounds or separate TV mode.
+A fullscreen wordless, animated violet rift framed by an ancient archway, followed by a continuous 3D bridge suspended in a star-filled realm of floating ruins and aurora lead to an interactive runestone with eleven 2027 destinations. Tap to advance along the bridge or drag to look around. Tap a rune to inspect its object directly: native emoji, location, lore and limitation. Use View All Objects / Inventory for the complete board. No picture reels, photographic backgrounds or separate TV mode.
 
 [Implementation plan](IMPLEMENTATION_PLAN.md) is the source of truth. Historic picture files are retained for compatibility but the current journey does not load them.
 
@@ -48,7 +48,7 @@ Migrations are versioned in supabase/migrations. The original setup and historic
 
 ## Performance
 
-The 3D bridge uses instanced stone walls, a static shadow map, adaptive rendering resolution and reduced idle frame rate. Scene fades are short and runes open object details immediately; the procedural environment does not need photographic downloads. Game timings and keeper controls remain unchanged.
+The 3D bridge and floating islands use instanced geometry, a static shadow map, adaptive rendering resolution and reduced idle frame rate. The entry uses a cached procedural backdrop and bounded canvas resolution; the sky is rendered with a single shader dome. Scene fades are short and runes open object details immediately; the procedural environment does not need photographic downloads. Game timings and keeper controls remain unchanged.
 
 ## Verification
 

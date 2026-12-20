@@ -1,9 +1,12 @@
-/* Wordless, procedurally animated purple portal and geometric fallback. */
+/* No picture assets: the rift and its surrounding world are procedural. */
 :root{color-scheme:dark}
-.vortex-stage{background:radial-gradient(ellipse at 50% 50%,#f6c9ff 0%,#a651ce 9%,#381a66 32%,#09071e 72%,#03040b 100%);isolation:isolate}
+.vortex-stage{background:radial-gradient(ellipse at 50% 50%,#f6c9ff 0%,#7651bb 9%,#381a66 32%,#131630 72%,#08091e 100%);isolation:isolate}
 .vortex-stage canvas{position:absolute;inset:0;width:100%;height:100%;opacity:1}
-.vortex-vignette{opacity:.6}
-.vortex-glow{opacity:.3}
-.void-sky{background:radial-gradient(ellipse at 50% 40%,#273a57,#0b132c 45%,#030711 85%);filter:none}
-.slab-ambience{background:radial-gradient(ellipse at 50% 42%,#52605e55,transparent 70%);filter:none}
-@media(prefers-reduced-motion:reduce){.walk-camera.stepping,.void-particles,.vortex-glow{animation:none!important}}
+.vortex-vignette{opacity:.24}
+.vortex-glow{opacity:.12}
+.walk-stage{touch-action:none}
+.walk-stage.arrival::after{content:"";position:absolute;inset:0;z-index:30;pointer-events:none;background:radial-gradient(ellipse at center,#a38bdb88,#584cb066,transparent 90%);animation:crossing-arrival .64s ease-out both}
+@keyframes crossing-arrival{from{opacity:1}to{opacity:0}}
+.void-sky{background:radial-gradient(ellipse at 25% 27%,#d8c4f8 0%,#b5a0dc 2%,transparent 10%),radial-gradient(ellipse at 64% 47%,#7163ab,#304070 35%,#111831 72%);filter:none}
+.slab-ambience{background:radial-gradient(ellipse at 50% 42%,#7361aa66,transparent 70%);filter:none}
+@media(prefers-reduced-motion:reduce){.walk-camera.stepping,.void-particles,.vortex-glow,.walk-stage.arrival::after{animation:none!important}.walk-stage.arrival::after{display:none}}

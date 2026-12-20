@@ -76,7 +76,22 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
  await player.goto('http://127.0.0.1:8080/',{waitUntil:'networkidle'});
  await player.waitForFunction(()=>window.CrossingPlayer?.getSnapshot()?.relics.length===11);
  assert.equal(await player.locator('#playerTimer').textContent(),'08:00:00');
- await player.touchscreen.tap(500,380);for(let i=0;i<12;i++){await player.touchscreen.tap(500,420);await player.waitForTimeout(100)}
+ await player.screenshot({path:'browser-artifacts/00-portal.png'});
+ await player.touchscreen.tap(500,380);await player.waitForSelector('#walkStage.active');
+ await player.waitForFunction(()=>window.portal3d?.active);
+ await player.waitForTimeout(750);
+ await player.screenshot({path:'browser-artifacts/00-walkway.png'});
+ if(process.env.CROSSING_PREVIEW){
+  const fs=require('node:fs');for(const name of ['00-portal','00-walkway'])console.log('VISUAL_'+name.toUpperCase()+'='+ (await playerPreview(name)).toString('base64'));
+  async function playerPreview(name){const shot=await ctx.newPage();try{await shot.setViewportSize({width:768,height:576});await shot.setContent('<style>body{margin:0;background:#090719}img{width:100vw;height:100vh;object-fit:contain}</style><img src="data:image/png;base64,'+fs.readFileSync('browser-artifacts/'+name+'.png').toString('base64')+'">');await shot.locator('img').evaluate(img=>img.decode());return await shot.screenshot({type:'jpeg',quality:48});}finally{await shot.close();}}
+ }
+ await player.bringToFront();
+ await player.mouse.move(470,380);await player.mouse.down();await player.mouse.move(635,405,{steps:8});await player.mouse.up();
+ await player.waitForFunction(()=>window.portal3d.getViewState().yaw>.3);
+ assert.equal(await player.evaluate(()=>window.portal3d.getViewState().goal),0,'Looking around must not consume a step');
+ await player.mouse.move(635,405);await player.mouse.down();await player.mouse.move(470,380,{steps:8});await player.mouse.up();
+ await player.waitForFunction(()=>Math.abs(window.portal3d.getViewState().yaw)<.1);
+ for(let i=0;i<12;i++){await player.touchscreen.tap(500,420);await player.waitForTimeout(100)}
  await player.waitForSelector('#slabStage.active');
  assert.equal(await player.locator('.stone-rune').count(),11);
  await player.waitForFunction(()=>window.portal3d?.getRuneCenters().length===11);
