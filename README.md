@@ -30,7 +30,7 @@ Final selection is separate from destruction: players confirm one object, then w
 
 Use the existing keeper key on a phone or separate browser. The key remains in browser session storage and is sent only to the isolated gateway. It is never included in player code or public state.
 
-Before the event, use **Get player access code** in the keeper console. Open the copied paired iPad link on the player device or enter the code in its first decision confirmation. The link carries only a run-bound player bearer code, not the keeper key. Unpaired players can inspect all available objects but cannot destroy or select without a valid code. Reset invalidates previous-run codes.
+Before the event, use **Get player access code** in the keeper console. Open the copied paired iPad link on the player device or enter the code in its first decision confirmation. The link carries only the player access code, not the keeper key. Unpaired players can inspect all available objects but cannot destroy or select without a valid code. An optional four-digit PIN is configured privately in Vault and can be reused until rotated. Existing long bearer codes stay run-bound; a reset clears saved pairing in the player browser.
 
 Start, pause, resume, stop, reset, recall the iPad, trigger/stabilise a malfunction, trigger a visual glitch, edit/add/remove/restore objects, and override final choice. Removed objects are recoverable through the Removed filter. Editing a location swaps its object with the destination's object.
 
@@ -40,7 +40,7 @@ Glitch content can be added or edited in the console as messages or direct HTTPS
 
 Open the player on the iPad before the event and touch the portal to enable sound and screen-wake support where available. Keep the player and keeper online to synchronise decisions. The cached shell and saved journey support display after a connection loss and refresh; server commands and live overrides need connectivity. A pause must reach the server to halt the game clock. Test the actual iPad and event network in rehearsal.
 
-The isolated Supabase schema is larp_portal. Public state and commands use the larp-portal Edge Function. Keeper and player RPCs are service-only; the gateway validates command types, keeper authentication, player access code and explicit confirmations bound to the current run. The player code is derived server-side from a keyed HMAC and has 144 bits of entropy. No database service key is shipped to browsers.
+The isolated Supabase schema is larp_portal. Public state and commands use the larp-portal Edge Function. Keeper and player RPCs are service-only; the gateway validates command types, keeper authentication, player access code and explicit confirmations bound to the current run. The optional short player PIN is stored in the private Vault secret named larp_portal_player_pin; it is not hard-coded into the repository. Without a configured PIN, the gateway issues the original run-bound HMAC-derived bearer code with 144 bits of entropy. Short PINs are for a private event only and are much less secure. No database service key is shipped to browsers.
 
 Canonical content: portal-content.json. Icons: native emoji selected by the existing icon_key. No object picture assets are fetched. Legacy cached seven-location clients remain supported by the default API view; current clients request ?view=inventory.
 

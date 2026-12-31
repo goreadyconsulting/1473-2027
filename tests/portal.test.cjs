@@ -66,3 +66,15 @@ test('cinematic realm stays procedural and look-around is separate from walking'
  assert.match(p,/if\(!p\.drag\)walk\(\)/);
  assert.match(p,/pointercancel/);
 });
+
+test('configured four-digit player PIN remains private and keeper credentials stay separate',()=>{
+ const edge=read('supabase/functions/larp-portal/index.ts');
+ const migration=read('supabase/migrations/20261231120713_larp_player_pin_vault.sql');
+ assert.match(edge,/configuredPlayerPin/);
+ assert.match(edge,/validPlayerCode\(body\.player_code,body\.run_id\)/);
+ assert.match(edge,/code\.length===24/);
+ assert.match(edge,/body\.secret\.length<12/);
+ assert.match(migration,/vault\.decrypted_secrets/);
+ assert.match(migration,/revoke all on function public\.larp_portal_player_pin\(\) from public, anon, authenticated/);
+ assert.match(migration,/grant execute on function public\.larp_portal_player_pin\(\) to service_role/);
+});

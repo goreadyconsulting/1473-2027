@@ -13,7 +13,7 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
  const settings={duration_seconds:28800,malfunction_seconds:120,failure_losses:2,final_choice_seconds:27600,random_glitches:true,glitch_min_seconds:180,glitch_max_seconds:480,schedule:content.rules.schedule};
  const relics=content.relics.map(r=>({...r,power:r.description,catch:r.downside,active:true,archived:false}));
  const places=content.places.map(p=>({...p,rune:'◇'})),media=[{id:'11111111-1111-4111-8111-111111111111',title:'Signal fragment',kind:'message',content:'A future beyond comprehension.',duration_seconds:6,enabled:true}];
- const getPairCode=()=>('ABCDEFGHIJKLMNOPQRSTUV'+String(run).padStart(2,'0'));
+ const getPairCode=()=> '2468';
  const total=()=>Math.min(28800,elapsed+(status==='running'?(Date.now()-anchor)/1000:0)),runId=()=> '00000000-0000-4000-8000-'+String(run).padStart(12,'0');
  const event=(kind,item_id)=>events.unshift({id:events.length+1,kind,item_id,created_at:new Date().toISOString()});
  const active=()=>relics.filter(r=>r.active&&!r.archived);
@@ -139,7 +139,7 @@ const {chromium}=require('playwright'),content=JSON.parse(fs.readFileSync('porta
   await player.locator('.object-tile[data-item-id="'+id+'"]').click();await player.locator('#destroyItem').click();await player.waitForSelector('#decisionDialog[open]');
   if(cancel){await player.locator('#decisionCancel').click();await player.locator('#closeRelic').click();return}
   if(await player.locator('#decisionPair').isVisible()){
-   await player.locator('#playerPairCode').fill('wrong-code');await player.locator('#decisionConfirm').click();await player.waitForFunction(()=>document.querySelector('#decisionError').textContent.includes('Player access code'));
+   await player.locator('#playerPairCode').fill('9999');await player.locator('#decisionConfirm').click();await player.waitForFunction(()=>document.querySelector('#decisionError').textContent.includes('Player access code'));
    await player.locator('#playerPairCode').fill(getPairCode());
   }
   await player.locator('#decisionConfirm').click();await player.waitForSelector('#decisionDialog:not([open])',{state:'attached'});await player.waitForSelector('#boardStage.active');await player.waitForTimeout(3400);

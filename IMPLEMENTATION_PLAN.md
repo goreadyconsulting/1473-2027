@@ -13,11 +13,11 @@
 
 Separate mobile-first /admin/ page, authenticated using the existing keeper key. Start/pause/resume/stop/reset, recall the player, restore/eliminate objects, add/edit/archive/recover inventory, configurable event schedule/deadlines/failure consequences, glitch library and manual triggers, override/reopen final choice and transfer. Next cue and event history keep the keeper oriented.
 
-The keeper generates a run-bound player access code or paired iPad link. It authorises decisions, not keeper commands. Public viewers can explore but cannot mutate inventory without the bearer code. Reset invalidates the previous code. The code may be copied to the designated iPad or entered in the confirmation dialog; do not distribute it publicly.
+The keeper reveals the configured player PIN (or a run-bound bearer code when no PIN is configured) and can copy a paired iPad link. It authorises decisions, not keeper commands. Public viewers can explore but cannot mutate inventory without the player code. Reset clears device pairing and invalidates legacy run-bound codes; a configured PIN is reusable until rotated. The code may be copied to the designated iPad or entered in the confirmation dialog; do not distribute it publicly.
 
 ## Reliability and implementation
 
-GitHub Pages serves static original HTML/CSS/JS, locally packaged Three.js, procedural textures, sounds and emoji icons. The isolated Supabase larp_portal schema and larp-portal Edge Function remain authoritative; no service key in player code. The gateway derives a high-entropy player code using server-side HMAC and validates keeper access before revealing it. The existing run-bound database RPC validates confirmations and protects the last object.
+GitHub Pages serves static original HTML/CSS/JS, locally packaged Three.js, procedural textures, sounds and emoji icons. The isolated Supabase larp_portal schema and larp-portal Edge Function remain authoritative; no service key in player code. The gateway reads the optional four-digit PIN from Vault using a service-only RPC, with a high-entropy server-derived HMAC code as the fallback. Keeper authentication is required before the code is revealed. The existing run-bound database RPC validates confirmations and protects the last object.
 
 Both devices poll the shared state; server timestamps and transactions reconcile deadlines even after sleep. Player tabs persist journey position per run and scene version and ignore a stale response following a local decision. Offline cache supports last-known display; live changes require connectivity. Lost connectivity does not stop the server clock; the keeper can pause on another online device.
 
