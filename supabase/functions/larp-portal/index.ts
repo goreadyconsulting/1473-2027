@@ -7,8 +7,8 @@ function serverKey(){
  let keys:Record<string,string>={};try{keys=JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")||"{}")}catch{}
  const key=keys.default||Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(!key)throw Error("Internal service unavailable");return key;
 }
-// Run-bound 144-bit player bearer code. Derived from the existing server secret,
-// never from public run data alone. Resetting a run revokes all previous codes.
+// Legacy run-bound 144-bit player bearer code is retained for already paired devices.
+// A separately configured four-digit PIN lives in Vault, never in the website.
 async function playerCode(run:string):Promise<string>{
  const enc=new TextEncoder();
  const key=await crypto.subtle.importKey("raw",enc.encode(serverKey()),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
@@ -28,6 +28,17 @@ async function rpc(name:string,args:Record<string,unknown>={}){
  const data=await res.json().catch(()=>({}));
  if(!res.ok){const denied=data.code==="28000"||String(data.message||"").includes("Access denied");const domain=data.code==="P0001";throw Object.assign(Error(denied?"Incorrect access code":domain?String(data.message):"Connection temporarily unavailable"),{status:denied?401:domain?409:503})}
  return data;
+}
+async function configuredPlayerPin():Promise<string|null>{
+ const value=await rpc("larp_portal_player_pin");
+ return typeof value==="string"&&/^\d{4}$/.test(value)?value:null;
+}
+async function validPlayerCode(code:unknown,run:string):Promise<boolean>{
+ if(typeof code!=="string")return false;
+ if(code.length===24)return sameCode(code,await playerCode(run));
+ if(!/^\d{4}$/.test(code))return false;
+ const pin=await configuredPlayerPin();
+ return pin!==null&&sameCode(code,pin);
 }
 function publicView(state:Record<string,unknown>,url:string){
  if(new URL(url).searchParams.get("view")==="inventory")return state;
@@ -49,7 +60,7 @@ Deno.serve(async(request:Request)=>{
    const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
    if(!uuid.test(body.run_id)||(body.challenge_id!=null&&!uuid.test(body.challenge_id)))return reply(400,{ok:false,error:"Invalid session"},origin);
    if(body.confirmation!==true)return reply(409,{ok:false,error:"Confirm this decision first"},origin);
-   if(typeof body.player_code!=="string"||body.player_code.length!==24||!sameCode(body.player_code,await playerCode(body.run_id)))return reply(403,{ok:false,error:"This device needs the keeper’s player access code."},origin);
+   if(!await validPlayerCode(body.player_code,body.run_id))return reply(403,{ok:false,error:"This device needs the keeper’s player access code."},origin);
    const state=await rpc("larp_portal_player",{p_command:body.command,p_item_id:body.item_id.slice(0,64),p_run_id:body.run_id,p_confirmation:body.confirmation===true,p_challenge_id:body.challenge_id||null});
    return reply(200,{ok:true,...state},origin);
   }
@@ -58,7 +69,7 @@ Deno.serve(async(request:Request)=>{
   if(body.patch!=null&&(typeof body.patch!=="object"||Array.isArray(body.patch)))return reply(400,{ok:false,error:"Invalid request"},origin);
   if(body.command==="pair_player"){
    const state=await rpc("larp_portal_action",{p_secret:body.secret,p_command:"login",p_payload:{}});
-   return reply(200,{ok:true,...state,pairing_code:await playerCode(state.session.run_id)},origin);
+   return reply(200,{ok:true,...state,pairing_code:(await configuredPlayerPin())||await playerCode(state.session.run_id)},origin);
   }
   const state=await rpc("larp_portal_action",{p_secret:body.secret,p_command:body.command,p_payload:{...(body.patch||{}),...(typeof body.item_id==="string"?{item_id:body.item_id.slice(0,64)}:{})}});
   return reply(200,{ok:true,...state},origin);

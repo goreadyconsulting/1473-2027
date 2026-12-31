@@ -22,7 +22,7 @@ function controls(){
 function render(data){
  state=data;
  if(pairRun!==data.session.run_id){pairRun=data.session.run_id;pairCode='';$('playerAccessPanel').hidden=true;$('keeperPlayerCode').value=''}
- if(data.pairing_code){pairCode=data.pairing_code;$('keeperPlayerCode').value=pairCode;$('playerAccessPanel').hidden=false;$('pairFeedback').textContent='Valid for this run only. Share only with the designated player.'}const c=data.admin?.settings||{};
+ if(data.pairing_code){pairCode=data.pairing_code;$('keeperPlayerCode').value=pairCode;$('playerAccessPanel').hidden=false;$('pairFeedback').textContent='Share only with the designated player. Pair again after a reset.'}const c=data.admin?.settings||{};
  if(!dirty){
   $('settingChallenge').value=c.malfunction_seconds??120;$('settingLosses').value=c.failure_losses??2;$('settingFinalTime').value=time(c.final_choice_seconds??27600);
   $('settingRandom').checked=c.random_glitches!==false;$('settingGlitchMin').value=c.glitch_min_seconds??180;$('settingGlitchMax').value=c.glitch_max_seconds??480;
